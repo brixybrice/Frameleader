@@ -1,0 +1,23 @@
+{
+  "_note": "Presets de sorties (proxy / dailies). Les champs 'specs' pré-remplissent le tableau de la page du document.",
+  "outputs": [
+    { "label": "EDIT", "format": "DNxHD SQ (115)", "px": [1920, 1080], "kind": "editorial",
+      "specs": { "Container": "MXF", "Codec": "DNxHD SQ (115)", "Framing": "Camera full frame\nAll other media files are scaled to fit (letter boxing)", "File Naming": "[Scene]-[Take]_[Source Reel]", "Tape / Reel Naming": "Embedding in source clip file", "Color": "On set pre-graded", "Audio": "audio MXF", "Timecode": "Source TC" } },
+    { "label": "EDIT", "format": "DNxHD HQX (175x)", "px": [1920, 1080], "kind": "editorial",
+      "specs": { "Container": "MXF", "Codec": "DNxHD HQX (175x)" } },
+    { "label": "EDIT", "format": "ProRes 422 LT", "px": [1920, 1080], "kind": "editorial",
+      "specs": { "Container": "QUICKTIME MOV", "Codec": "Apple ProRes 422 LT" } },
+    { "label": "EDIT", "format": "ProRes 422 Proxy UHD", "px": [3840, 2160], "kind": "editorial",
+      "specs": { "Container": "QUICKTIME MOV", "Codec": "Apple ProRes 422 Proxy" } },
+    { "label": "DAILIES", "format": "H264/H265", "px": [1920, 1080], "kind": "dailies",
+      "specs": { "Container": "QUICKTIME MOV", "Codec": "H264", "File Naming": "[Scene]-[Take]_[Source Reel]", "Watermark": "none", "Burn-ins": "none", "Data rate": "2400 kbps (fast start ; network optimisation)", "Color": "On set pre-graded", "Audio": "Mixdown audio synced\nLow Complexity \"LC\" AAC 192 kbit/s @48 kHz", "Timecode": "Source TC" } },
+    { "label": "DAILIES", "format": "H264 720p", "px": [1280, 720], "kind": "dailies",
+      "specs": { "Container": "QUICKTIME MOV", "Codec": "H264" } },
+    { "label": "VFX", "format": "EXR / DPX full res", "px": [0, 0], "kind": "vfx",
+      "specs": { "Container": "EXR sequence", "Color": "ACES / camera log" } },
+    { "label": "DCP", "format": "2K Flat 1.85", "px": [1998, 1080], "kind": "deliverable", "specs": {} },
+    { "label": "DCP", "format": "2K Scope 2.39", "px": [2048, 858], "kind": "deliverable", "specs": {} },
+    { "label": "DCP", "format": "2K DCI Full", "px": [2048, 1080], "kind": "deliverable", "specs": {} },
+    { "label": "DCP", "format": "4K DCI Full", "px": [4096, 2160], "kind": "deliverable", "specs": {} }
+  ]
+}

@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Frameleader</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root { --bg:#111; --panel:#181818; --panel2:#1f1f1f; --line:#2a2a2a; --fg:#ddd; --mute:#888; --accent:#e0a63a; --red:#d24b4b; }
+* { box-sizing: border-box; }
+html, body { margin:0; height:100%; background:var(--bg); color:var(--fg);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size:13px; }
+button { cursor:pointer; border:none; font-family:inherit; font-size:12px; border-radius:5px; background:#2a2a2a; color:#ddd; padding:6px 10px; }
+button:hover { background:#353535; }
+button.primary { background:var(--accent); color:#111; font-weight:600; }
+button.primary:hover { background:#f0b94e; }
+button.ghost { background:transparent; color:var(--mute); padding:3px 6px; }
+button.ghost:hover { color:#fff; background:#2a2a2a; }
+input, select, textarea { background:#141414; border:1px solid #2c2c2c; color:#ddd; border-radius:5px; padding:5px 7px; font-family:inherit; font-size:12px; width:100%; min-width:0; }
+textarea { resize:vertical; font-family: ui-monospace, Menlo, monospace; font-size:11.5px; line-height:1.45; }
+input[type=checkbox] { width:auto; accent-color: var(--accent); }
+input[type=range] { padding:0; }
+label.chk { display:flex; align-items:center; gap:6px; color:#bbb; cursor:pointer; }
+#app { display:grid; grid-template-rows: 46px 1fr; height:100vh; }
+header { display:flex; align-items:center; gap:10px; padding:0 14px; border-bottom:1px solid var(--line); background:#0c0c0c; }
+header .logo { font-weight:700; letter-spacing:.5px; margin-right:10px; }
+header .logo span { color:var(--accent); }
+.tabs { display:flex; gap:2px; }
+.tabs button { background:transparent; color:var(--mute); padding:7px 12px; }
+.tabs button.on { background:#262626; color:#fff; }
+header .spacer { flex:1; }
+header select { width:200px; }
+main { display:grid; grid-template-columns: 360px 1fr 400px; min-height:0; }
+#outs { overflow-y:auto; border-left:1px solid var(--line); background:var(--panel); padding-bottom:60px; }
+#outs .ohead { display:flex; align-items:center; gap:8px; padding:11px 14px; font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.6px; color:#aaa; position:sticky; top:0; background:var(--panel); z-index:2; border-bottom:1px solid var(--line); }
+#outs .ohead .act { margin-left:auto; }
+#outs .olist { padding:12px; display:flex; flex-direction:column; gap:12px; }
+.othumb { display:flex; flex-direction:column; gap:4px; }
+.othumb canvas { width:100%; height:auto; display:block; background:#000; border-radius:4px; cursor:zoom-in; }
+.othumb .tl { display:flex; align-items:center; gap:6px; font-size:11px; color:#999; }
+.othumb .tl .spacer { flex:1; }
+.card details > summary { cursor:pointer; }
+.stack { display:flex; flex-direction:column; gap:22px; max-width:1500px; margin:0 auto; }
+.stack .pv .pvh b { font-size:14px; }
+.pvcalc { padding:12px 14px 14px; display:flex; flex-direction:column; gap:12px; }
+.calcgrid { display:grid; grid-template-columns: 1fr 1fr; gap:0 28px; }
+@media (max-width: 1500px) { .calcgrid { grid-template-columns: 1fr; } }
+table.calc.lens td, table.calc.lens th, .calcgrid td.num { white-space:normal; }
+#side { overflow-y:auto; border-right:1px solid var(--line); background:var(--panel); padding-bottom:60px; }
+#view { overflow:auto; padding:18px 22px 60px; }
+details.sec { border-bottom:1px solid var(--line); }
+details.sec > summary { list-style:none; cursor:pointer; padding:11px 14px; font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.6px; color:#aaa; display:flex; align-items:center; gap:8px; }
+details.sec > summary::before { content:'▸'; color:#555; transition: transform .15s; }
+details.sec[open] > summary::before { transform: rotate(90deg); }
+details.sec > summary .act { margin-left:auto; }
+.secbody { padding:0 14px 14px; display:flex; flex-direction:column; gap:10px; }
+.row { display:grid; grid-template-columns: 1fr 1fr; gap:8px; }
+.row3 { display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px; }
+.row4 { display:grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap:6px; }
+.fld { display:flex; flex-direction:column; gap:3px; }
+.fld > span { color:var(--mute); font-size:11px; }
+.card { background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:9px; }
+.card .chead { display:flex; align-items:center; gap:6px; }
+.card .chead input { font-weight:600; }
+.hint { color:#777; font-size:11px; line-height:1.4; }
+.warn { color:#e0a63a; font-size:11px; }
+.chips { display:flex; flex-wrap:wrap; gap:4px 10px; max-height:150px; overflow:auto; padding:4px 2px; }
+.chips label.chk { font-size:11.5px; }
+.sub { font-size:11px; color:#999; text-transform:uppercase; letter-spacing:.5px; margin-top:2px; }
+/* view */
+.grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(min(520px, 100%), 1fr)); gap:18px; }
+.pv { background:var(--panel); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+.pv .pvh { display:flex; align-items:center; gap:8px; padding:9px 12px; border-bottom:1px solid var(--line); }
+.pv .pvh b { font-size:12.5px; }
+.pv .pvh .dim { color:var(--mute); font-size:11.5px; }
+.pv .pvh .spacer { flex:1; }
+.pv canvas { display:block; width:100%; height:auto; background:#000; cursor:zoom-in; }
+.pv .pvf { padding:8px 12px; color:#aaa; font-size:11.5px; display:flex; flex-wrap:wrap; gap:4px 16px; }
+.pv .pvf b { color:#eee; font-weight:600; }
+h2 { font-size:13px; text-transform:uppercase; letter-spacing:.7px; color:#aaa; margin:26px 0 12px; font-weight:600; }
+h2:first-child { margin-top:0; }
+table.calc { border-collapse:collapse; width:100%; font-size:12px; }
+table.calc td, table.calc th { padding:6px 10px; border-bottom:1px solid #232323; text-align:left; white-space:nowrap; }
+table.calc th { color:#888; font-weight:500; font-size:11px; text-transform:uppercase; letter-spacing:.4px; }
+table.calc td:first-child { color:#999; }
+table.calc td.num { font-variant-numeric: tabular-nums; color:#eee; }
+.ok { color:#5ec27f; } .ko { color:#e26b6b; }
+.cov { background:#fff; border-radius:6px; }
+.cov svg { display:block; width:100%; height:auto; }
+.pages { display:flex; flex-direction:column; gap:22px; align-items:center; }
+.pages canvas { width:min(100%, 1100px); height:auto; box-shadow:0 2px 18px rgba(0,0,0,.6); background:#fff; }
+.toolbar { display:flex; gap:8px; align-items:center; margin-bottom:14px; flex-wrap:wrap; }
+/* overlay */
+.ov { position:fixed; inset:0; background:rgba(0,0,0,.92); display:flex; align-items:center; justify-content:center; z-index:50; }
+.ov canvas { max-width:96vw; max-height:92vh; }
+.ov .cap { position:fixed; bottom:8px; left:0; right:0; text-align:center; font-size:12px; color:#bbb; }
+.ov .close { position:fixed; top:14px; right:18px; font-size:22px; color:#aaa; background:none; }
+.modal { background:#1b1b1b; border:1px solid #333; border-radius:10px; width:560px; max-height:80vh; display:flex; flex-direction:column; }
+.modal .mh { padding:12px 16px; border-bottom:1px solid #2a2a2a; font-weight:600; display:flex; gap:8px; align-items:center; }
+.modal .mb { padding:12px 16px; overflow:auto; display:flex; flex-direction:column; gap:8px; }
+.modal .mf { padding:12px 16px; border-top:1px solid #2a2a2a; display:flex; gap:8px; justify-content:flex-end; }
+.dirs div { padding:6px 8px; border-radius:4px; cursor:pointer; }
+.dirs div:hover { background:#262626; }
+#toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#262626; border:1px solid #3a3a3a; padding:9px 16px; border-radius:8px; display:none; z-index:60; max-width:80vw; }
+.mono { font-family: ui-monospace, Menlo, monospace; font-size:11.5px; color:#999; word-break:break-all; }
+
+/* ── ADIT look (from burnin_ui) ─────────────────────────────── */
+:root { --bg:#101010; --panel:#1c1c1c; --panel2:#262626; --line:#363636; --fg:#dedede; --mute:#666; --label:#8b9099; --accent:#006D78; --accent2:#0a8592; --red:#ef4444; --ok:#22c55e; }
+* { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
+html, body { background:var(--bg); color:var(--fg); }
+#app { grid-template-rows: 60px 1fr; }
+header { display:grid; grid-template-columns: 1fr auto 1fr; gap:14px; padding:0 14px; background:var(--bg); border-bottom:none; }
+header .title { display:flex; align-items:center; gap:8px; font-size:16px; font-weight:600; white-space:nowrap; }
+header .title img { width:5em; display:block; }
+header .right { display:flex; align-items:center; gap:8px; justify-self:end; }
+header .right .status { font-size:12px; color:var(--ok); margin-right:6px; }
+.tabs { gap:4px; background:#1c1c1c; padding:4px; border-radius:6px; }
+.tabs button { background:transparent; border:1px solid transparent; color:#8b9099; padding:6px 14px; border-radius:4px; }
+.tabs button:hover { background:#262626; color:#dedede; }
+.tabs button.on { background:#262626; color:#fff; border-color:#363636; }
+button { border:1px solid #2c2f36; background:#262626; color:#d6d9df; border-radius:4px; padding:6px 10px; font-size:12px; }
+button:hover { background:#303030; border-color:#474747; }
+button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:500; }
+button.primary:hover { background:var(--accent2); border-color:var(--accent2); }
+button.ghost { background:transparent; border:1px solid transparent; color:#8b9099; }
+button.ghost:hover { background:#262626; border-color:#363636; color:#dedede; }
+button.outline { background:transparent; border-color:var(--accent); color:var(--accent2); }
+input, select, textarea { background:#1f2126; border:1px solid #2c2f36; color:#d6d9df; border-radius:4px; padding:6px 8px; font-size:12px; }
+input:focus, select:focus, textarea:focus { outline:none; border-color:#3a3f48; background:#303030; }
+select { appearance:none; background-image: linear-gradient(45deg, transparent 50%, #8b9099 50%), linear-gradient(135deg, #8b9099 50%, transparent 50%); background-position: calc(100% - 13px) 52%, calc(100% - 9px) 52%; background-size:4px 4px; background-repeat:no-repeat; padding-right:22px; }
+select option { background:#1f2126; color:#d6d9df; }
+input[type=checkbox] { accent-color: var(--accent); }
+main { gap:10px; padding:0 10px 10px; grid-template-columns: 340px 1fr 380px; }
+#side, #outs { background:var(--panel); border:1px solid var(--panel); border-radius:6px; padding-bottom:30px; }
+#view { background:var(--panel); border-radius:6px; padding:16px 18px 40px; }
+details.sec { border-bottom:1px solid #2a2a2a; }
+details.sec > summary, #outs .ohead, .sub, h2 { font-size:11px; color:var(--label); font-weight:600; letter-spacing:.06em; text-transform:uppercase; }
+details.sec > summary { padding:12px 14px; }
+#outs .ohead { background:var(--panel); border-bottom:1px solid #2a2a2a; padding:12px 14px; }
+.fld > span { color:var(--mute); font-size:12px; }
+label.chk { color:#bbb; font-size:12px; }
+.hint { color:var(--mute); font-size:12px; }
+.warn { color:#e0a63a; }
+.card { background:#222; border:1px solid #2a2a2a; border-radius:6px; }
+.pv { background:#141414; border:1px solid #2a2a2a; border-radius:6px; }
+.pv .pvh { border-bottom:1px solid #2a2a2a; }
+.pv canvas, .othumb canvas, .ov canvas { background:repeating-conic-gradient(#d9d9d9 0% 25%, #fff 0% 50%) 0 0/16px 16px; } /* checkerboard = transparent */
+table.calc td, table.calc th { border-bottom:1px solid #262626; }
+table.calc th { color:var(--label); letter-spacing:.06em; }
+table.calc td:first-child { color:var(--mute); }
+table.calc td.num { color:#dedede; }
+.ok { color:var(--ok); } .ko { color:var(--red); }
+.modal { background:#2b2b2b; border:1px solid #363636; border-radius:10px; box-shadow:0 8px 40px rgba(0,0,0,.6); }
+.modal .mh { border-bottom:1px solid #363636; font-size:11px; color:var(--label); letter-spacing:.06em; text-transform:uppercase; }
+.modal .mf { border-top:1px solid #363636; }
+#toast { background:#2b2b2b; border:1px solid #363636; border-radius:6px; }
+#toast.ok { border-color:var(--accent); }
+::-webkit-scrollbar { width:10px; height:10px; } ::-webkit-scrollbar-thumb { background:#2c2c2c; border-radius:6px; border:2px solid #1c1c1c; } ::-webkit-scrollbar-track { background:transparent; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="title">Frameleader</div>
+    <div class="tabs" id="tabs">
+      <button data-tab="leaders">Frameleaders</button>
+      <button data-tab="calc">Calculs</button>
+      <button data-tab="coverage">Couverture optique</button>
+      <button data-tab="doc">Document</button>
+    </div>
+    <div class="right">
+      <span class="status" id="saveStatus"></span>
+      <select id="projSel" title="Projets enregistrés" style="width:190px"></select>
+      <button id="btnSave">Enregistrer</button>
+      <button id="btnNew">Nouveau</button>
+      <button class="primary" id="btnExport">Exporter…</button>
+    </div>
+  </header>
+  <main>
+    <aside id="side"></aside>
+    <section id="view"></section>
+    <aside id="outs"></aside>
+  </main>
+</div>
+<div id="toast"></div>
+
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="engine.js"></script>
+<script src="render.js"></script>
+<script>
+'use strict';
+const E = window.FramingEngine, R = window.FramingRender;
+const $ = (s, el) => (el || document).querySelector(s);
+const $$ = (s, el) => [...(el || document).querySelectorAll(s)];
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const uid = () => Math.random().toString(36).slice(2, 9);
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const num = (v, d = 2) => (isFinite(v) ? (+v).toFixed(d) : '—');
+const pxv = (v) => (Math.abs(v - Math.round(v)) < 1e-6 ? String(Math.round(v)) : (+v).toFixed(1));
+function setStatus(t) { const el = document.getElementById('saveStatus'); if (el) { el.textContent = t; el.style.color = t === 'Saved' ? 'var(--ok)' : 'var(--label)'; } }
+function toast(msg, ms) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => (t.style.display = 'none'), ms || 2600); }
+
+let DATA = { cameras: [], lenses: [], outputs: [] };
+const SQUEEZES = [1, 1.25, 1.3, 1.33, 1.5, 1.65, 1.8, 2];
+const RATIOS = [['1.33', '1.33 (4:3)'], ['1.5', '1.50 (3:2)'], ['1.66', '1.66'], ['1.78', '1.78 (16:9)'], ['1.85', '1.85'], ['1.9', '1.90 (17:9)'], ['2', '2.00'], ['2.2', '2.20'], ['2.35', '2.35'], ['2.39', '2.39'], ['2.4', '2.40']];
+const OUT_MODES = { all: 'Toutes les zones visibles (image caméra entière + framelines + extraction)', hadj: 'Horizontally adjusted (bords G/D calés sur l’extraction)', fit: 'Camera full frame (letterbox / pillarbox)', extraction: 'Extraction contenue dans la sortie', frame: 'Framelines plein cadre', fill: 'Remplir (crop)' };
+const HATCH = { extraction: 'Hors extraction (safety)', frame: 'Hors framelines 100%', safe: 'Hors safety de l’image entière', none: 'Aucune' };
+const EXTRA_COLORS = ['#2f86c9', '#2e9e6a', '#c98a1f', '#b8439c', '#5b5bd6'];
+const LEADER_TYPES = [['main', 'Main frameleader'], ['additional', 'Additional frameleader'], ['none', 'Sans mention']];
+const MARKERS = { triangles: 'Flèches (triangles)', hourglass: 'Sabliers', corners: 'Coins', none: 'Aucun' };
+
+// ───────────────────────────────────────────── state
+function defaultStyle() {
+  return { markers: 'triangles', markerSides: 'all', markerTarget: 'extraction', hatchZone: 'extraction', star: true, starSpokes: 36, starSize: 0.26,
+    centerCross: false, frameOutline: false, frameOutlineOptIn: true, extractionOutline: false, pixelArrows: true, lineWidth: 2, textScale: 1,
+    showHeader: true, showLabel: true, showInfo: true, showStats: true, showTag: true, labelPrefix: 'MAIN FRAMELEADER', labelPrefixAdd: 'ADDITIONAL FRAMELEADER',
+    watermark: { enabled: false, text: '', opacity: 0.12, size: 1, position: 'center', diagonal: true, imgData: '' }, rounding: 'width', stdRatios: true };
+}
+function newGroup(name, brand, model, modeName) {
+  return { id: uid(), name: name || 'Camera A', brand: brand || 'ARRI', model: model || 'Alexa 35', mode: modeName || '4.6K 16:9',
+    leaderType: 'main', extraFrames: [], custom: false, customPx: [4096, 2160], customMm: [24.0, 12.66], squeeze: 1, ratio: '2', safety: 95, note: '',
+    lenses: ['Cooke S4/i 12mm', 'Angénieux Optimo EZ-1 / EZ-2 (S35)', 'Cooke S4/i'], lensBrand: 'Cooke' };
+}
+function specsToText(specs) {
+  return Object.entries(specs || {}).map(([k, v]) => { const [first, ...rest] = String(v).split('\n'); return [`${k}: ${first}`, ...rest.map((r) => '  ' + r)].join('\n'); }).join('\n');
+}
+const DEFAULT_SECTIONS = {
+  editorial: '## Avid Media Composer project configuration\nFormat: 1080p @ {fps}fps\nColor Space: YCbCr r709 - legal range\nWorking Ratio: {resolution}\nStereoscopic: Off\nFilm Type: ON - 35mm, 4 perf\n\n## Burnins\nUpper left: Transfer Date\nUpper center: Clipname\nUpper right: Sound roll\nBottom left: CamRoll-Scene-Take\nBottom center: Frame Count\nBottom right: Video TC / Audio TC',
+  dailies: '## Uploading procedure\nPlateforme name: Frame.io\nPlateforme type: Cloud access\nDailies rendering: \nAll takes / Circled takes: \nUpload by: \nUpload method: \nNaming convention: [Scene]-[Take]_[Source Reel]',
+};
+// watermark of one output: 'global' = the camera frameleaders' watermark, 'own' = its own settings, 'none'
+const WM_TEXT_V1 = '{project}\n{label} — {date}', WM_TEXT = '{production}\n' + WM_TEXT_V1; // an empty production leaves no blank line
+const newOutputWm = () => ({ source: 'global', v: 2, text: WM_TEXT, position: 'middle-center', x: 50, y: 50, zone: 'extraction', size: 1, opacity: 0.2, color: '#000000', angle: 0, imgData: '' });
+const WM_POSITIONS = [['top-left', 'Haut gauche'], ['top-center', 'Haut centre'], ['top-right', 'Haut droite'], ['middle-left', 'Milieu gauche'], ['middle-center', 'Centre'], ['middle-right', 'Milieu droite'],
+  ['bottom-left', 'Bas gauche'], ['bottom-center', 'Bas centre'], ['bottom-right', 'Bas droite'], ['tile', 'Mosaïque (répétée)'], ['custom', 'Libre (X / Y en %)']];
+function newOutput(presetIdx) {
+  const p = DATA.outputs[presetIdx] || DATA.outputs[0] || { label: 'EDIT', format: 'DNxHD SQ (115)', px: [1920, 1080], kind: 'editorial', specs: {} };
+  const kind = p.kind || 'editorial';
+  const specs = Object.assign({ Resolution: '{resolution}' }, p.specs || {});
+  if (kind === 'dailies') specs['Framing / Blanking'] = 'Blanking (according to shooting framelines : {ratio})';
+  // keep Resolution after Codec when present
+  const ordered = {}; const keys = Object.keys(specs).filter((k) => k !== 'Resolution');
+  keys.forEach((k) => { ordered[k] = specs[k]; if (k === 'Codec') ordered.Resolution = specs.Resolution; });
+  if (!ordered.Resolution) ordered.Resolution = specs.Resolution;
+  return { id: uid(), label: p.label, format: p.format, px: p.px.slice(), kind, mode: kind === 'dailies' || kind === 'editorial' ? 'hadj' : 'fit',
+    caption: '{modeCaption}',
+    hatchZone: 'extraction', blanking: kind === 'dailies', markers: kind === 'dailies' ? 'triangles' : 'hourglass', markerSides: 'tb',
+    groups: 'all', title: kind === 'dailies' ? 'Dailies' : kind === 'editorial' ? 'Editorial' : p.label,
+    sectionTitle: 'Transcoding format', specs: specsToText(ordered), sections: DEFAULT_SECTIONS[kind] || '', burnTexts: false, showOutside: true, showExtras: true, watermark: newOutputWm() };
+}
+function newState() {
+  const s = {
+    project: { project: 'Untitled', production: '', docTitle: 'Workflow Document', version: 'v1.0', date: new Date().toISOString().slice(0, 10),
+      fps: '24.000', director: '', dop: '' },
+    groups: [newGroup('Camera A & B', 'ARRI', 'Alexa 35', '4.6K 16:9')],
+    outputs: [],
+    style: defaultStyle(),
+    exp: { folder: '', subfolder: 'Frameleaders', format: 'png', camera: true, xml: true, outputs: true, views: true, watermarks: true, coverage: true, pdf: true, csv: true },
+    tab: 'leaders',
+  };
+  return s;
+}
+let S = newState();
+let projectName = '';
+
+// path helpers for data-bound inputs
+function getPath(o, p) { return p.split('.').reduce((a, k) => (a == null ? a : a[k]), o); }
+function setPath(o, p, v) { const ks = p.split('.'); const last = ks.pop(); const t = ks.reduce((a, k) => a[k], o); t[last] = v; }
+
+// ───────────────────────────────────────────── calculations
+function findCam(g) { return DATA.cameras.find((c) => c.brand === g.brand && c.model === g.model); }
+function groupCalc(g) {
+  const cam = findCam(g);
+  let mode = cam && cam.modes.find((m) => m.name === g.mode);
+  if (g.custom || !mode) mode = { name: g.custom ? 'Custom' : (g.mode || 'Custom'), px: g.customPx.map(Number), mm: g.customMm.map(Number) };
+  const ratio = S.style.stdRatios ? E.standardRatio(E.parseRatio(g.ratio)) : g.ratio;
+  const pitch = !g.custom && cam ? (mode.pitch || cam.pitch) : undefined;
+  const base = { px: mode.px, mm: mode.mm, pitch, squeeze: +g.squeeze || 1, rounding: S.style.rounding };
+  const fr = E.computeFrame(Object.assign({ ratio, safety: +g.safety }, base));
+  const std = (r) => (S.style.stdRatios ? E.standardRatio(E.parseRatio(r)) : r);
+  const extras = (g.extraFrames || []).map((x, i) => {
+    const xf = E.computeFrame(Object.assign({ ratio: std(x.ratio), safety: +x.safety || 100, within: x.base === 'sensor' ? null : fr.extractionFloat }, base)); // default: inside the main extraction
+    const letter = 'BCDEFGH'[i] || String(i + 2);
+    return { x, fr: xf, letter, label: x.label || `${ratioTxt(xf.input.ratio)} ${+(xf.input.safety * 100).toFixed(2)}% · ${xf.extraction.w} x ${xf.extraction.h}` };
+  });
+  return { cam, mode, fr, extras };
+}
+const sqLabel = (sq) => (+sq === 1 ? 'spherical' : `anamorphic ${(+sq).toFixed(+sq * 100 % 10 ? 2 : 1)}x`);
+const sqTag = (sq) => (+sq === 1 ? 'Spherical' : `Anamorphic ${(+sq).toFixed(+sq * 100 % 10 ? 2 : 1)}x`);
+const ratioTxt = (r) => `${(+r).toFixed(2)} : 1`;
+const pctTxt = (v) => `${(+v * 100).toFixed(0)}%`;
+
+function fill(str, ctx) {
+  const low = {}; Object.keys(ctx).forEach((k) => { low[k.toLowerCase()] = ctx[k]; }); // {Production} = {production}
+  return String(str || '').replace(/\{(\w+)\}/g, (m, k) => { const v = low[k.toLowerCase()]; return v != null ? v : m; });
+}
+function outCtx(o, g, c, oc) {
+  const fr = c.fr;
+  const sf = `${(fr.input.safety * 100).toFixed(0)}%`;
+  const modeCaption = { hadj: `horizontally adjusted frame (${sf} safety)`, fit: 'camera full frame (letter / pillar boxing)', all: `all zones visible — camera full frame${S.style.frameOutline ? ', framelines 100%' : ''} & extraction ${sf}`, extraction: `extraction fit (${sf} safety)`, frame: 'framelines fit', fill: 'fill entire image' }[oc.mode] || '';
+  const P = S.project;
+  return { project: P.project, production: P.production, date: P.date, version: P.version, director: P.director, dop: P.dop, label: o.label, format: o.format,
+    modeCaption, resolution: `${oc.w} x ${oc.h} px`, ratio: ratioTxt(fr.input.ratio), safety: `${(fr.input.safety * 100).toFixed(0)}%`, fps: S.project.fps.replace(/\.0+$/, ''),
+    extraction: `${oc.extraction.w} x ${oc.extraction.h} px`, frame: `${oc.frame.w} x ${oc.frame.h} px`, scale: oc.scale.toFixed(4),
+    blanking: `T/B ${oc.blanking.top}/${oc.blanking.bottom} px · L/R ${oc.blanking.left}/${oc.blanking.right} px`, camera: `${c.cam ? c.cam.brand + ' ' + c.cam.model : ''}`, mode: c.mode.name, group: g.name };
+}
+function outputGroups(o) { return o.groups === 'all' ? S.groups : S.groups.filter((g) => o.groups.includes(g.id)); }
+
+// ───────────────────────────────────────────── leader specs
+function crewLines() {
+  const P = S.project;
+  return [P.director && `Director: ${P.director}`, P.dop && `DOP: ${P.dop}`].filter(Boolean);
+}
+function cameraLeader(g, c, opts) {
+  opts = opts || {};
+  const fr = c.fr, st = S.style;
+  const L = R.cameraLayout(fr);
+  const safetyPct = +(fr.input.safety * 100).toFixed(2);
+  const wm = Object.assign({}, st.watermark, { img: WM_IMG });
+  L.style = Object.assign({}, st, { watermark: wm });
+  const b = fr.extraction;
+  const camName = c.cam ? `${c.cam.brand} ${c.cam.model}` : 'Custom camera';
+  const texts = {};
+  if (st.showHeader) texts.header = [[c.mode.name, 700], [` - ${fr.source.w} x ${fr.source.h} px (${sqLabel(fr.input.squeeze)})`, 400]];
+  const prefix = g.leaderType === 'additional' ? (st.labelPrefixAdd || 'ADDITIONAL FRAMELEADER') : g.leaderType === 'none' ? '' : st.labelPrefix;
+  if (st.showLabel) texts.label = prefix ? [[`${prefix} ${safetyPct}% - `, 700], [`${b.w} x ${b.h} px`, 400]] : [[`${safetyPct}% - `, 700], [`${b.w} x ${b.h} px`, 400]];
+  if (st.showInfo && !opts.doc) texts.info = [S.project.project, S.project.production, `${g.name} — ${camName}`, ...crewLines()].filter((l) => l && l.trim());
+  if (st.showTag && !opts.doc) texts.tag = `${ratioTxt(fr.input.ratio)}`;
+  if (st.showStats && !opts.doc) texts.stats = [
+    `Framelines ${ratioTxt(fr.input.ratio)} : ${fr.frame.w} x ${fr.frame.h} px · ${num(fr.frame.mmW)} x ${num(fr.frame.mmH)} mm · ${num(fr.frame.pctSource)}% of source`,
+    `Extraction ${safetyPct}% : ${b.w} x ${b.h} px${fr.input.squeeze !== 1 ? ` (desq. ${b.wd} x ${b.h})` : ''} · ${num(b.mmW)} x ${num(b.mmH)} mm · diag ${num(b.mmDiag)} mm · ${num(b.pctSource)}% of source`,
+    `Blanking : L/R ${pxv(b.left)} px · T/B ${pxv(b.top)} px — ${camName} ${c.mode.name}`,
+  ];
+  texts.blanking = { top: pxv(b.top), bottom: pxv(b.top), left: pxv(b.left), right: pxv(b.left) };
+  L.extras = (c.extras || []).map((e) => {
+    const sq = fr.input.squeeze, W = fr.source.w, H = fr.source.h, x = e.fr.extraction;
+    return { rect: { x: (W - x.w) * sq / 2, y: (H - x.h) / 2, w: x.w * sq, h: x.h }, color: e.x.color, dashed: e.x.dashed, label: `${e.letter} · ${e.label}` };
+  });
+  if (opts.doc) { L.style.pixelArrows = false; L.style.watermark = { enabled: false }; L.style.frameOutline = false; }
+  L.texts = texts;
+  return L;
+}
+function outputLeader(o, g, c, opts) {
+  opts = opts || {};
+  const oc = E.computeOutput(c.fr, { px: o.px.map(Number), mode: o.mode });
+  const L = R.outputLayout(oc);
+  L.extras = (c.extras || []).filter(() => o.showExtras !== false).map((e) => {
+    const k = oc.scale, sq = c.fr.input.squeeze, w = e.fr.extractionFloat.w * sq * k, h = e.fr.extractionFloat.h * k;
+    return { rect: { x: (oc.w - w) / 2, y: (oc.h - h) / 2, w, h }, color: e.x.color, dashed: e.x.dashed, label: `${e.letter} · ${e.label.split(' · ')[0]} · ${Math.round(w)} x ${Math.round(h)} px` };
+  });
+  const st = S.style;
+  L.style = Object.assign({}, st, { hatchZone: o.hatchZone, blanking: o.blanking, markers: o.markers, markerSides: o.markerSides, markerTarget: 'extraction',
+    frameOutline: false, overscanFrame: st.frameOutline, extractionOutline: false, pixelArrows: !opts.doc && o.burnTexts && st.pixelArrows, watermark: opts.doc ? { enabled: false } : Object.assign({}, st.watermark, { img: WM_IMG }) });
+  const ctx = outCtx(o, g, c, oc);
+  const wm = o.watermark || newOutputWm();
+  if (wm.source === 'none') L.style.watermark = { enabled: false };
+  if (wm.source === 'own') { // also shown in the document: it is part of this output's specification
+    L.style.watermark = Object.assign({}, wm, { own: true, text: fill(wm.text, ctx), img: outputWmImg(wm.imgData) });
+  }
+  if (o.mode === 'all') {
+    // every zone stays visible: no blanking, each rectangle outlined and labelled (native px → output px)
+    Object.assign(L.style, { blanking: false, frameOutline: st.frameOutline, extractionOutline: true, zoneLabels: true, transparentBars: true, outputFrame: true });
+    const fr = c.fr, px = (r) => `${r.w} x ${r.h} px`;
+    L.texts_zones = {
+      image: `Camera ${fr.source.w} x ${fr.source.h} → ${px(oc.image)}`,
+      frame: st.frameOutline && `Framelines ${ctx.ratio} 100% · ${fr.frame.w} x ${fr.frame.h} → ${px(oc.frame)}`,
+      extraction: `Extraction ${st.frameOutline ? '' : ctx.ratio + ' '}${ctx.safety} · ${fr.extraction.w} x ${fr.extraction.h} → ${px(oc.extraction)}`,
+    };
+  }
+  // the preview shows what falls outside the output: the delivered file gets the same marks inside its raster
+  else if (o.showOutside && outsideInfo(oc).any) Object.assign(L.style, { frameOutline: st.frameOutline, extractionOutline: true, outputFrame: true });
+  const texts = {};
+  if (o.burnTexts && !opts.doc) {
+    texts.header = [[`${o.label} ${o.format}`, 700], [` - ${oc.w} x ${oc.h} px`, 400]];
+    texts.tag = sqTag(c.fr.input.squeeze);
+    texts.info = [S.project.project, ...crewLines(), `${g.name} — ${ctx.camera} ${c.mode.name}`].filter(Boolean);
+    texts.stats = [fill(o.caption, ctx), `Framelines ${ctx.ratio} · extraction ${ctx.extraction} · ${ctx.blanking}`].filter(Boolean);
+    texts.blanking = oc.blanking;
+  }
+  if (L.texts_zones) { texts.zones = L.texts_zones; delete L.texts_zones; }
+  if (o.mode === 'all' && texts.blanking) { // margins camera image → extraction, in output px
+    const I = oc.image, X = oc.extraction;
+    texts.blanking = { top: X.y - I.y, bottom: I.y + I.h - X.y - X.h, left: X.x - I.x, right: I.x + I.w - X.x - X.w };
+  }
+  L.texts = texts;
+  return { L, oc, ctx };
+}
+
+// ───────────────────────────────────────────── side panel
+function opt(v, label, sel) { return `<option value="${esc(v)}"${String(v) === String(sel) ? ' selected' : ''}>${esc(label)}</option>`; }
+function fld(label, inner) { return `<label class="fld"><span>${esc(label)}</span>${inner}</label>`; }
+function inp(path, type, extra) {
+  const v = getPath(S, path);
+  return `<input data-path="${path}" data-type="${type || 'text'}" ${type === 'number' ? 'type="number" step="any"' : ''} value="${esc(v)}" ${extra || ''}>`;
+}
+function chk(path, label) { return `<label class="chk"><input type="checkbox" data-path="${path}" data-type="bool" ${getPath(S, path) ? 'checked' : ''}> ${esc(label)}</label>`; }
+function sel(path, options, extra) { const v = getPath(S, path); return `<select data-path="${path}" ${extra || ''}>${options.map(([k, l]) => opt(k, l, v)).join('')}</select>`; }
+
+const SIDE_OPEN = {}; // open/closed state of the side panel's collapsible sections
+const isOpenSide = (k, def) => (SIDE_OPEN[k] != null ? SIDE_OPEN[k] : def) ? 'open' : '';
+function renderSide() {
+  const p = 'project';
+  const openState = SIDE_OPEN;
+  $$('#side details.sec, #side details.covd').forEach((d) => (openState[d.dataset.k] = d.open));
+  const isOpen = (k, def) => (openState[k] != null ? openState[k] : def) ? 'open' : '';
+  let h = '';
+  h += `<details class="sec" data-k="proj" ${isOpen('proj', true)}><summary>Projet</summary><div class="secbody">
+    <div class="row">${fld('Projet', inp(p + '.project'))}${fld('Production', inp(p + '.production'))}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 64px;gap:8px">${fld('Document', inp(p + '.docTitle'))}${fld('Date', inp(p + '.date'))}${fld('Version', inp(p + '.version'))}</div>
+    <div class="row">${fld('Framerate projet (fps)', inp(p + '.fps'))}<div></div></div>
+    <div class="row">${fld('Director', inp(p + '.director'))}${fld('DOP', inp(p + '.dop'))}</div>
+  </div></details>`;
+
+  h += `<details class="sec" data-k="groups" ${isOpen('groups', true)}><summary>Caméras <span class="act"><button class="ghost" data-act="addGroup">+ caméra</button></span></summary><div class="secbody">`;
+  S.groups.forEach((g, i) => { h += groupCard(g, i); });
+  h += `<button class="ghost" data-act="customCam">+ caméra / mode perso…</button></div></details>`;
+
+
+  const st = 'style';
+  h += `<details class="sec" data-k="style" ${isOpen('style', false)}><summary>Habillage des frameleaders caméra</summary><div class="secbody">
+    <div class="row">${fld('Zone hachurée', sel(st + '.hatchZone', Object.entries(HATCH)))}${fld('Arrondi des px', sel(st + '.rounding', [['width', 'Largeur, hauteur déduite'], ['arri', 'ARRI FLT (marges entières)'], ['nearest', 'Au plus proche'], ['even', 'Nombres pairs']]))}</div>
+    <label class="chk" title="2.39 = 2048/858 (DCI scope), 1.66 = 2048/1234 — valeurs utilisées par ARRI FLT">${'<input type="checkbox" data-path="style.stdRatios" data-type="bool" ' + (S.style.stdRatios ? 'checked' : '') + '>'} Ratios exacts ARRI / DCI (2.39 = 2048/858, 1.66 = 2048/1234)</label>
+    <div class="row3">${fld('Repères', sel(st + '.markers', Object.entries(MARKERS)))}${fld('Côtés', sel(st + '.markerSides', [['all', 'Tous'], ['tb', 'Haut/bas'], ['lr', 'Gauche/droite']]))}${fld('Sur', sel(st + '.markerTarget', [['extraction', 'Extraction'], ['frame', 'Framelines 100%']]))}</div>
+    <div class="row">${chk(st + '.frameOutline', 'Contour framelines 100% (pointillé violet, caméra et sorties)')}${chk(st + '.extractionOutline', 'Contour extraction')}</div>
+    <div class="row">${chk(st + '.star', 'Mire de Siemens')}${chk(st + '.centerCross', 'Croix centrale')}</div>
+    <div class="row">${fld('Branches de la mire', inp(st + '.starSpokes', 'number'))}${fld('Taille mire (× hauteur)', inp(st + '.starSize', 'number'))}</div>
+    <div class="row">${chk(st + '.pixelArrows', 'Flèches de blanking (px)')}${fld('Échelle du texte', inp(st + '.textScale', 'number'))}</div>
+    <div class="sub">Textes</div>
+    <div class="row">${chk(st + '.showHeader', 'Mode caméra')}${chk(st + '.showLabel', 'Label frameleader')}</div>
+    <div class="row">${chk(st + '.showInfo', 'Infos de production')}${chk(st + '.showStats', 'Stats de recouvrement')}</div>
+    <div class="row">${chk(st + '.showTag', 'Ratio (coin)')}<div></div></div>
+    <div class="row">${fld('Label « main »', inp(st + '.labelPrefix'))}${fld('Label « additional »', inp(st + '.labelPrefixAdd'))}</div>
+    <div class="sub">Watermark</div>
+    ${chk(st + '.watermark.enabled', 'Activer le watermark')}
+    <div class="row">${fld('Texte', inp(st + '.watermark.text'))}${fld('Position', sel(st + '.watermark.position', [['center', 'Centre'], ['bottom-right', 'Bas droite'], ['bottom-left', 'Bas gauche'], ['top-right', 'Haut droite']]))}</div>
+    <div class="row3">${fld('Opacité', inp(st + '.watermark.opacity', 'number'))}${fld('Taille', inp(st + '.watermark.size', 'number'))}<label class="chk" style="margin-top:16px"><input type="checkbox" data-path="${st}.watermark.diagonal" data-type="bool" ${S.style.watermark.diagonal ? 'checked' : ''}> Diagonale</label></div>
+    <div class="row"><label class="fld"><span>Logo (PNG, remplace le texte)</span><input type="file" accept="image/png,image/jpeg" id="wmFile"></label>${S.style.watermark.imgData ? '<button class="ghost" data-act="wmClear" style="margin-top:16px">Retirer le logo</button>' : '<div></div>'}</div>
+  </div></details>`;
+  $('#side').innerHTML = h;
+  renderOutsPanel();
+}
+
+function renderOutsPanel() {
+  const openState = {};
+  $$('#outs details[data-k]').forEach((d) => (openState[d.dataset.k] = d.open));
+  let h = `<div class="ohead">Sorties · Proxy, Dailies… <span class="act"><button class="ghost" data-act="addOutput">+ sortie</button></span></div><div class="olist">`;
+  if (!S.outputs.length) h += `<div class="hint">Optionnel. Ajoute un format de sortie (EDIT DNxHD, DAILIES H264…) pour générer son frameleader et sa page de spécifications.</div>`;
+  S.outputs.forEach((o, i) => { h += outputCard(o, i, openState[o.id]); });
+  $('#outs').innerHTML = h + '</div>';
+  renderOutThumbs();
+}
+
+// what falls outside the output raster (framelines 100% / camera image), in output px per side
+function outsideInfo(oc) {
+  const side = (r) => ({ l: Math.max(0, -r.x), r: Math.max(0, r.x + r.w - oc.w), t: Math.max(0, -r.y), b: Math.max(0, r.y + r.h - oc.h) });
+  const f = side(oc.frame), im = side(oc.image);
+  const txt = (s) => [s.l || s.r ? `G/D ${s.l}/${s.r} px` : '', s.t || s.b ? `H/B ${s.t}/${s.b} px` : ''].filter(Boolean).join(' · ');
+  return { any: !!(txt(f) || txt(im)), frame: txt(f), image: txt(im) };
+}
+function drawOutput(cv, L, oc, o, scale) {
+  const info = outsideInfo(oc);
+  if (!(o.showOutside && info.any)) return R.drawLeader(cv, L, scale);
+  const notes = [S.style.frameOutline && info.frame && `Framelines 100% hors sortie : ${info.frame}`, info.image && `Image caméra hors sortie : ${info.image}`].filter(Boolean);
+  return R.drawOverscan(cv, L, scale, { title: `${o.label} ${o.format} — ${oc.w} x ${oc.h} px (cadre bleu-vert = sortie)`, notes });
+}
+function renderOutThumbs() {
+  S.outputs.forEach((o, oi) => {
+    const box = $(`[data-thumbs="${oi}"]`); if (!box) return;
+    box.innerHTML = '';
+    outputGroups(o).forEach((g) => {
+      const gi = S.groups.indexOf(g), c = groupCalc(g);
+      const { L, oc, ctx } = outputLeader(o, g, c);
+      const d = document.createElement('div'); d.className = 'othumb';
+      // when the preview also shows what falls outside, "PNG" is that picture; the raster itself is named by its size
+      const at = `data-oi="${oi}" data-gi="${gi}"`, wide = o.showOutside && outsideInfo(oc).any, sz = wide ? ` ${oc.w}x${oc.h}` : '';
+      const dlBtns = (wide ? `<button class="ghost" data-dl="view" ${at} title="Identique à l’aperçu, zone hors sortie comprise">PNG aperçu</button>` : '')
+        + `<button class="ghost" data-dl="out" ${at} data-fmt="png" title="Le cadre de sortie seul, aux dimensions exactes">PNG${sz}</button><button class="ghost" data-dl="out" ${at} data-fmt="tiff" title="Le cadre de sortie seul, aux dimensions exactes">TIFF</button>`
+        + (hasWatermark(o) ? `<button class="ghost" data-dl="wm" ${at} title="La watermark seule, fond transparent, ${oc.w}x${oc.h} : à superposer aux dailies">Watermark</button>` : '');
+      d.innerHTML = `<div class="tl"><span>${esc(g.name)} · ${oc.w}x${oc.h}</span><span class="spacer"></span>${dlBtns}</div>`;
+      const cv = document.createElement('canvas'); cv.dataset.pv = `out-${oi}-${gi}`;
+      d.appendChild(cv);
+      const f = document.createElement('div'); f.className = 'tl';
+      f.innerHTML = `<span>${esc(fill(o.caption, ctx))} · extraction ${ctx.extraction} · ${ctx.blanking}${oc.extractionCropped ? ' · <span class="ko">extraction rognée</span>' : ''}</span>`;
+      d.appendChild(f); box.appendChild(d);
+      drawOutput(cv, L, oc, o, Math.min(1, 760 / L.W));
+    });
+  });
+}
+
+function groupCard(g, i) {
+  const base = `groups.${i}`;
+  const brands = [...new Set(DATA.cameras.map((c) => c.brand))];
+  const models = DATA.cameras.filter((c) => c.brand === g.brand);
+  const cam = findCam(g);
+  const modes = cam ? cam.modes : [];
+  const c = groupCalc(g);
+  const sqCustom = !SQUEEZES.includes(+g.squeeze);
+  const rCustom = !RATIOS.some(([k]) => +k === +E.parseRatio(g.ratio));
+  return `<div class="card" data-g="${i}">
+    <div class="chead">${inp(base + '.name')}<button class="ghost" data-act="dupGroup" data-i="${i}" title="Dupliquer">⧉</button><button class="ghost" data-act="delGroup" data-i="${i}" title="Supprimer">✕</button></div>
+    <div class="row">${fld('Marque', `<select data-path="${base}.brand" data-rerender="1">${brands.map((b) => opt(b, b, g.brand)).join('')}</select>`)}${fld('Modèle', `<select data-path="${base}.model" data-rerender="1">${models.map((m) => opt(m.model, m.model, g.model)).join('')}</select>`)}</div>
+    ${fld('Mode / résolution', `<select data-path="${base}.mode" data-rerender="1">${modes.map((m) => opt(m.name, `${m.name} — ${m.px[0]}x${m.px[1]}${m.approx ? ' (≈)' : ''}`, g.custom ? '' : g.mode)).join('')}${opt('__custom', 'Personnalisé…', g.custom ? '__custom' : '')}</select>`)}
+    ${g.custom ? `<div class="row4">${fld('Largeur px', inp(base + '.customPx.0', 'number'))}${fld('Hauteur px', inp(base + '.customPx.1', 'number'))}${fld('Largeur mm', inp(base + '.customMm.0', 'number'))}${fld('Hauteur mm', inp(base + '.customMm.1', 'number'))}</div>` : ''}
+    <div class="hint">${c.mode.px[0]} x ${c.mode.px[1]} px · ${num(c.mode.mm[0])} x ${num(c.mode.mm[1])} mm · diag ${num(c.fr.source.mmDiag)} mm · pitch ${num(c.fr.pitchUm.x, 2)} µm ${c.mode.approx ? '<span class="warn">· valeurs approximatives, à vérifier</span>' : ''}</div>
+    <div class="row3">
+      ${fld('Desqueeze', `<select data-path="${base}.squeeze" data-type="number" data-rerender="1">${SQUEEZES.map((s) => opt(s, s.toFixed(s * 100 % 10 ? 2 : 1) + 'x', g.squeeze)).join('')}${opt('__c', 'Autre…', sqCustom ? '__c' : '')}</select>${sqCustom ? inp(base + '.squeeze', 'number') : ''}`)}
+      ${fld('Ratio framelines', `<select data-path="${base}.ratio" data-rerender="1">${RATIOS.map(([k, l]) => opt(k, l, rCustom ? '' : String(+E.parseRatio(g.ratio)))).join('')}${opt('__c', 'Autre…', rCustom ? '__c' : '')}</select>${rCustom ? inp(base + '.ratio') : ''}`)}
+      ${fld('Safety %', inp(base + '.safety', 'number'))}
+    </div>
+    ${fld('Type de frameleader', sel(base + '.leaderType', LEADER_TYPES))}
+    <div class="sub" style="display:flex;align-items:center">Framelines supplémentaires<span style="flex:1"></span><button class="ghost" data-act="addFrame" data-i="${i}">+ frameline</button></div>
+    ${(g.extraFrames || []).map((x, k) => `<div class="row4" style="align-items:end">
+      ${fld(`${'BCDEFGH'[k] || k + 2} · ratio`, `<select data-path="${base}.extraFrames.${k}.ratio" data-rerender="1">${RATIOS.map(([r, l]) => opt(r, l, String(+E.parseRatio(x.ratio)))).join('')}${RATIOS.some(([r]) => +r === +E.parseRatio(x.ratio)) ? '' : opt(x.ratio, x.ratio, x.ratio)}</select>`)}
+      ${fld('Safety %', inp(`${base}.extraFrames.${k}.safety`, 'number'))}
+      ${fld('Couleur', `<input type="color" data-path="${base}.extraFrames.${k}.color" value="${esc(x.color)}" style="height:32px;padding:2px">`)}
+      <div style="display:flex;gap:6px;align-items:center">${chk(`${base}.extraFrames.${k}.dashed`, 'tirets')}<button class="ghost" data-act="delFrame" data-i="${i}" data-k="${k}" title="Supprimer">✕</button></div>
+      <div style="grid-column:1/-1">${fld('Calculée dans', sel(`${base}.extraFrames.${k}.base`, [['extraction', 'Extraction du cadre principal'], ['sensor', 'Image caméra entière']]))}</div>
+    </div>`).join('')}
+    ${fld('Note (page document)', `<textarea data-path="${base}.note" rows="2">${esc(g.note)}</textarea>`)}
+    <details class="covd" data-k="cov-${g.id}" ${isOpenSide('cov-' + g.id, false)}><summary class="sub" style="cursor:pointer">Couverture optique</summary>
+      ${lensPicker(g, i)}
+      <div class="hint">Gris : capteur Open Gate · rouge : ${esc(c.mode.name)} · coins noirs : framelines ${esc(ratioTxt(c.fr.input.ratio))} à ${(c.fr.input.safety * 100).toFixed(0)}%</div>
+    </details>
+  </div>`;
+}
+function lensPicker(g, i) {
+  const brand = g.lensBrand || DATA.lensBrands[0];
+  const list = DATA.lenses.filter((l) => l.brand === brand);
+  const sel = groupLenses(g);
+  const count = (b) => sel.filter((l) => l.brand === b).length;
+  return `<div class="row" style="margin-top:8px">${fld('Marque d’optiques', `<select data-path="groups.${i}.lensBrand" data-rerender="1">${DATA.lensBrands.map((b) => opt(b, b + (count(b) ? ` (${count(b)})` : ''), brand)).join('')}</select>`)}<div style="display:flex;align-items:flex-end"><button class="ghost" data-act="customLens" data-brand="${esc(brand)}">+ optique…</button></div></div>
+    <div class="chips">${list.length ? list.map((l) => `<label class="chk"><input type="checkbox" data-lens="${esc(l.id)}" data-gi="${i}" ${g.lenses.includes(l.id) ? 'checked' : ''}> ${esc(l.name)} <span class="hint">${circleTxt(l)}${l.estimated ? ' estimé' : ''}</span></label>`).join('')
+      : '<span class="hint">Aucune série renseignée pour cette marque — « + optique… » pour ajouter son cercle image.</span>'}</div>
+    ${sel.length ? `<div class="sub">Sélection (${sel.length})</div><div class="chips">${sel.map((l) => `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><label class="chk"><input type="checkbox" data-lens="${esc(l.id)}" data-gi="${i}" checked> ${esc(l.id)} <span class="hint">Ø${l.approx ? '~' : ''}${l.circle}</span></label>${l.focals ? `<select data-lensfocal="${esc(l.id)}" data-gi="${i}" style="width:auto">${opt('', `toutes focales — pire cas Ø${Math.min(...Object.values(l.focals))}`, l.focal)}${Object.entries(l.focals).sort((a, b) => +a[0] - +b[0]).map(([f, v]) => opt(f, `${f} mm — Ø${v}`, l.focal)).join('')}</select>` : ''}</div>`).join('')}</div>` : ''}`;
+}
+
+function outputWmFields(o, i, base) {
+  const w = base + '.watermark', wm = o.watermark;
+  const rr = 'data-rerender="1"';
+  let h = `<div class="sub">Watermark</div>${fld('Watermark de cette sortie', sel(w + '.source', [['none', 'Aucune'], ['own', 'Propre à cette sortie'], ['global', 'Comme les frameleaders caméra']], rr))}`;
+  if (wm.source !== 'own') return h;
+  h += fld('Texte — variables : {project} {production} {label} {format} {date} {version} {director} {dop} {group} {camera}', `<textarea data-path="${w}.text" rows="2">${esc(wm.text)}</textarea>`);
+  h += `<div class="row">${fld('Position', sel(w + '.position', WM_POSITIONS, rr))}${fld('Par rapport à', sel(w + '.zone', [['extraction', 'Extraction'], ['output', 'Sortie entière']]))}</div>`;
+  if (wm.position === 'custom') h += `<div class="row">${fld('X % (0 = gauche, 100 = droite)', inp(w + '.x', 'number', 'min="0" max="100"'))}${fld('Y % (0 = haut, 100 = bas)', inp(w + '.y', 'number', 'min="0" max="100"'))}</div>`;
+  h += `<div class="row4">${fld('Opacité 0–1', inp(w + '.opacity', 'number', 'min="0" max="1"'))}${fld('Taille', inp(w + '.size', 'number', 'min="0.1"'))}${fld('Angle °', inp(w + '.angle', 'number'))}${fld('Couleur', `<input type="color" data-path="${w}.color" value="${esc(wm.color)}" style="height:32px;padding:2px">`)}</div>`;
+  h += `<div class="row"><label class="fld"><span>Logo (remplace le texte)</span><input type="file" accept="image/png,image/jpeg" data-wmout="${i}"></label>${wm.imgData ? `<button class="ghost" data-act="wmOutClear" data-i="${i}" style="margin-top:16px">Retirer le logo</button>` : '<div></div>'}</div>`;
+  return h;
+}
+
+function outputCard(o, i, open) {
+  const base = `outputs.${i}`;
+  return `<div class="card" data-o="${i}">
+    <div class="chead">${inp(base + '.title')}<button class="ghost" data-act="dupOutput" data-i="${i}" title="Dupliquer">⧉</button><button class="ghost" data-act="delOutput" data-i="${i}" title="Supprimer">✕</button></div>
+    <div data-thumbs="${i}" style="display:flex;flex-direction:column;gap:10px"></div>
+    <details data-k="${o.id}" ${open ? 'open' : ''}><summary class="sub">Réglages ${esc(o.label)} ${esc(o.format)}</summary><div style="display:flex;flex-direction:column;gap:9px;margin-top:9px">
+    ${fld('Preset', `<select data-act-change="applyPreset" data-i="${i}"><option value="">— appliquer un preset —</option>${DATA.outputs.map((p, k) => opt(k, `${p.label} ${p.format} ${p.px[0] ? p.px[0] + 'x' + p.px[1] : '(natif)'}`, '')).join('')}</select>`)}
+    <div class="row">${fld('Label', inp(base + '.label'))}${fld('Format / codec', inp(base + '.format'))}</div>
+    <div class="row">${fld('Largeur px', inp(base + '.px.0', 'number'))}${fld('Hauteur px', inp(base + '.px.1', 'number'))}</div>
+    ${fld('Placement de l’image caméra', sel(base + '.mode', Object.entries(OUT_MODES)))}
+    <div class="row">${fld('Zone hachurée', sel(base + '.hatchZone', Object.entries(HATCH)))}${fld('Repères', sel(base + '.markers', Object.entries(MARKERS)))}</div>
+    <div class="row">${fld('Côtés repères', sel(base + '.markerSides', [['tb', 'Haut/bas'], ['all', 'Tous'], ['lr', 'Gauche/droite']]))}<div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end">${chk(base + '.blanking', 'Blanking noir aux framelines')}${chk(base + '.burnTexts', 'Textes dans l’image')}${chk(base + '.showOutside', 'Montrer la zone hors sortie (aperçu / document)')}${chk(base + '.showExtras', 'Framelines supplémentaires')}</div></div>
+    ${fld('Légende (sous le chart) — {modeCaption} = légende automatique', inp(base + '.caption'))}
+    ${outputWmFields(o, i, base)}
+    <div class="sub">Groupes caméra</div>
+    <div class="chips">${S.groups.map((g) => `<label class="chk"><input type="checkbox" data-og="${g.id}" data-oi="${i}" ${o.groups === 'all' || o.groups.includes(g.id) ? 'checked' : ''}> ${esc(g.name)}</label>`).join('')}</div>
+    <div class="row">${fld('Titre de section', inp(base + '.sectionTitle'))}<div></div></div>
+    ${fld('Spécifications — « Clé: valeur », continuation indentée. Variables : {resolution} {ratio} {safety} {extraction} {blanking} {scale} {fps} {project} {production} {director} {dop} {date} {version}', `<textarea data-path="${base}.specs" rows="7">${esc(o.specs)}</textarea>`)}
+    ${fld('Tableaux colonne droite — « ## Titre » puis « Clé: valeur »', `<textarea data-path="${base}.sections" rows="6">${esc(o.sections)}</textarea>`)}
+    </div></details>
+  </div>`;
+}
+
+// ───────────────────────────────────────────── side events
+function onSideInput(e) {
+  const el = e.target;
+  if (el.dataset.lensfocal != null) {
+    const g = S.groups[+el.dataset.gi];
+    g.lensFocals = Object.assign({}, g.lensFocals, { [el.dataset.lensfocal]: el.value });
+    if (e.type === 'change') renderSide();
+    return changed();
+  }
+  if (el.dataset.lens != null) {
+    const g = S.groups[+el.dataset.gi];
+    g.lenses = el.checked ? [...new Set([...g.lenses, el.dataset.lens])] : g.lenses.filter((n) => n !== el.dataset.lens);
+    renderSide();
+    return changed();
+  }
+  if (el.dataset.og != null) {
+    const o = S.outputs[+el.dataset.oi];
+    let ids = o.groups === 'all' ? S.groups.map((g) => g.id) : o.groups.slice();
+    ids = el.checked ? [...new Set([...ids, el.dataset.og])] : ids.filter((x) => x !== el.dataset.og);
+    o.groups = ids.length === S.groups.length ? 'all' : ids;
+    return changed();
+  }
+  if (el.dataset.actChange === 'applyPreset' && e.type === 'change') {
+    const i = +el.dataset.i, k = +el.value; if (el.value === '') return;
+    const n = newOutput(k); n.id = S.outputs[i].id; n.groups = S.outputs[i].groups; n.watermark = S.outputs[i].watermark; S.outputs[i] = n;
+    renderSide(); return changed();
+  }
+  const path = el.dataset.path; if (!path) return;
+  let v;
+  if (el.dataset.type === 'bool') v = el.checked;
+  else if (el.value === '__custom' && path.endsWith('.mode')) {
+    const gi = +path.split('.')[1], g = S.groups[gi], c = groupCalc(g);
+    g.custom = true; g.customPx = c.mode.px.slice(); g.customMm = c.mode.mm.slice();
+    renderSide(); return changed();
+  } else if (el.value === '__c') {
+    // switch to a free value: keep current number, show the input
+    const cur = getPath(S, path);
+    setPath(S, path, path.endsWith('squeeze') ? (SQUEEZES.includes(+cur) ? 1.6 : cur) : (RATIOS.some(([k]) => +k === +E.parseRatio(cur)) ? '2.10' : cur));
+    renderSide(); return changed();
+  } else if (el.dataset.type === 'number') { v = parseFloat(el.value); if (!isFinite(v)) return; }
+  else v = el.value;
+  setPath(S, path, v);
+  // structural consequences
+  const m = path.match(/^groups\.(\d+)\.(brand|model|mode)$/);
+  if (m) {
+    const g = S.groups[+m[1]];
+    if (m[2] === 'brand') { const c = DATA.cameras.find((c) => c.brand === g.brand); g.model = c.model; g.mode = c.modes[0].name; }
+    if (m[2] === 'model') { const c = findCam(g); g.mode = c.modes[0].name; }
+    g.custom = false;
+  }
+  if (el.dataset.rerender && e.type === 'change') renderSide();
+  if (/^groups\.\d+\.name$/.test(path) && e.type === 'change') renderSide();
+  changed();
+}
+
+function onSideClick(e) {
+  const b = e.target.closest('[data-act]'); if (!b || b.tagName === 'SELECT') return;
+  const act = b.dataset.act, i = +b.dataset.i;
+  e.preventDefault();
+  if (act === 'addGroup') return addCameraModal();
+  if (act === 'addFrame') { const g = S.groups[i]; g.extraFrames = g.extraFrames || []; g.extraFrames.push({ ratio: g.extraFrames.length ? '1.78' : (String(+E.parseRatio(g.ratio)) === '1.85' ? '2.39' : '1.85'), safety: 100, base: 'extraction', color: EXTRA_COLORS[g.extraFrames.length % EXTRA_COLORS.length], dashed: true, label: '' }); }
+  if (act === 'delFrame') { S.groups[i].extraFrames.splice(+b.dataset.k, 1); }
+  if (act === 'dupGroup') { const g = clone(S.groups[i]); g.id = uid(); g.name += ' (copie)'; S.groups.splice(i + 1, 0, g); }
+  if (act === 'delGroup') { if (S.groups.length < 2) return toast('Il faut au moins un groupe caméra'); const id = S.groups[i].id; S.groups.splice(i, 1); S.outputs.forEach((o) => { if (o.groups !== 'all') o.groups = o.groups.filter((x) => x !== id); }); }
+  if (act === 'addOutput') S.outputs.push(newOutput(0));
+  if (act === 'dupOutput') { const o = clone(S.outputs[i]); o.id = uid(); S.outputs.splice(i + 1, 0, o); }
+  if (act === 'delOutput') S.outputs.splice(i, 1);
+  if (act === 'customCam') return customCameraModal();
+  if (act === 'customLens') return customLensModal(b.dataset.brand);
+  if (act === 'wmOutClear') S.outputs[i].watermark.imgData = '';
+  if (act === 'wmClear') { S.style.watermark.imgData = ''; loadWmImg(); }
+  renderSide(); changed();
+}
+
+const WM_CACHE = new Map(); // output logos, by data URL
+function outputWmImg(src) {
+  if (!src) return null;
+  if (!WM_CACHE.has(src)) { const im = new Image(); WM_CACHE.set(src, im); im.onload = () => renderView(); im.src = src; }
+  return WM_CACHE.get(src);
+}
+let WM_IMG = null;
+function loadWmImg() {
+  if (!S.style.watermark.imgData) { WM_IMG = null; return; }
+  WM_IMG = new Image(); WM_IMG.onload = () => changed(); WM_IMG.src = S.style.watermark.imgData;
+}
+
+// ───────────────────────────────────────────── views
+let renderTimer = null;
+const HIST = { past: [], future: [], last: null, timer: 0, restoring: false };
+function histInit() { HIST.last = JSON.stringify(S); HIST.past = []; HIST.future = []; }
+function histRecord() {
+  // one undo step per burst of edits (typing in a field = one step)
+  if (HIST.restoring) return;
+  clearTimeout(HIST.timer);
+  HIST.timer = setTimeout(() => {
+    const now = JSON.stringify(S);
+    if (now === HIST.last) return;
+    if (HIST.last) HIST.past.push(HIST.last);
+    if (HIST.past.length > 200) HIST.past.shift();
+    HIST.last = now; HIST.future = [];
+  }, 400);
+}
+function histGo(dir) {
+  clearTimeout(HIST.timer);
+  const now = JSON.stringify(S);
+  if (now !== HIST.last) { if (HIST.last) HIST.past.push(HIST.last); HIST.last = now; HIST.future = []; }
+  const from = dir < 0 ? HIST.past : HIST.future, to = dir < 0 ? HIST.future : HIST.past;
+  if (!from.length) return toast(dir < 0 ? 'Rien à annuler' : 'Rien à rétablir');
+  to.push(HIST.last); HIST.last = from.pop();
+  HIST.restoring = true;
+  S = migrate(JSON.parse(HIST.last));
+  renderSide(); changed(); HIST.restoring = false;
+  toast(dir < 0 ? 'Annulé' : 'Rétabli', 900);
+}
+function changed() {
+  histRecord();
+  saveLocal();
+  if (projectName) setStatus('Modifié');
+  clearTimeout(renderTimer);
+  renderTimer = setTimeout(renderView, 90);
+}
+
+function renderView() {
+  $$('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === S.tab));
+  const v = $('#view');
+  const scroll = v.scrollTop;
+  if (S.tab === 'leaders') viewLeaders(v);
+  else if (S.tab === 'calc') viewCalc(v);
+  else if (S.tab === 'coverage') viewCoverage(v);
+  else viewDoc(v);
+  v.scrollTop = scroll;
+  renderOutThumbs();
+}
+
+const PREVIEW_W = 1100;
+function viewLeaders(v) {
+  let h = '<div class="stack">';
+  const jobs = [];
+  S.groups.forEach((g, gi) => {
+    const c = groupCalc(g), fr = c.fr;
+    h += `<div class="pv"><div class="pvh"><b>${esc(g.name)}</b><span class="dim">${esc(c.cam ? c.cam.model : '')} · ${esc(c.mode.name)} · ${fr.source.w}x${fr.source.h}${fr.input.squeeze !== 1 ? ' · ' + sqTag(fr.input.squeeze) : ''}</span><span class="spacer"></span>
+      <button class="ghost" data-dl="cam" data-gi="${gi}" data-fmt="png">PNG</button><button class="ghost" data-dl="cam" data-gi="${gi}" data-fmt="tiff">TIFF</button>${arriOk(g, c) ? `<button class="outline" data-dl="xml" data-gi="${gi}" title="Frame line XML à charger dans la caméra (format ARRI FLT)">XML ARRI</button>` : ''}</div>
+      <canvas data-pv="cam-${gi}"></canvas>
+      <div class="pvcalc"><div style="display:flex;justify-content:flex-end;margin-bottom:6px"><button class="ghost" data-dl="copy" data-gi="${gi}" title="Copie toutes les valeurs (tabulations) : colle directement dans Excel, Numbers ou Google Sheets">⧉ Copier pour tableur</button></div>${calcTablesHTML(g, c)}</div></div>`;
+    jobs.push(() => { const cv = $(`canvas[data-pv="cam-${gi}"]`); const L = cameraLeader(g, c); R.drawLeader(cv, L, Math.min(1, 1500 / L.W)); });
+  });
+  h += '</div>';
+  v.innerHTML = h;
+  jobs.forEach((j) => j());
+}
+
+function calcRows(g, c) {
+  const fr = c.fr, x = fr.extraction, f = fr.frame, sq = fr.input.squeeze;
+  return [
+    ['Captured image', `${fr.source.w} x ${fr.source.h} px`],
+    ['Sensor area', `${num(fr.source.mmW)} x ${num(fr.source.mmH)} mm · diag ${num(fr.source.mmDiag)} mm${c.mode.approx ? ' (≈)' : ''}`],
+    ['Lens squeeze', `${(+sq).toFixed(sq * 100 % 10 ? 2 : 1)}x`],
+    ['Desqueezed dimensions', `${fr.source.wd} x ${fr.source.h} px (${num(fr.source.ratioDesq)} : 1)`],
+    ['Framelines ratio', ratioTxt(fr.input.ratio)],
+    ['Framelines 100%', `${f.w} x ${f.h} px · desq. ${f.wd} x ${f.h} · ${num(f.mmW)} x ${num(f.mmH)} mm · ${num(f.pctSource)}%`],
+    ['Frameleader safety', `${num(fr.input.safety * 100)}%`],
+    ['Used resolution', `${x.w} x ${x.h} px`],
+    ['Used resolution desq.', `${x.wd} x ${x.h} px`],
+    ['Used sensor area', `${num(x.mmW)} x ${num(x.mmH)} mm · diag ${num(x.mmDiag)} mm`],
+    ['Pixel count', `${(x.w * x.h).toLocaleString('en-US')} px`],
+    ['Image circle (extraction)', `${num(x.mmDiag)} mm`],
+    ['% from source', `${num(x.pctSource)}%`],
+    ['Blanking (native px)', `L/R ${pxv(x.left)} · T/B ${pxv(x.top)}`],
+    ['Pixel pitch', `${num(fr.pitchUm.x, 3)} µm`],
+    ['Project framerate', `${S.project.fps} fps`],
+    ...(c.extras || []).flatMap((e) => {
+      const y = e.fr.extraction;
+      return [[`Frameline ${e.letter} — ${ratioTxt(e.fr.input.ratio)} @ ${+(e.fr.input.safety * 100).toFixed(2)}%`, `${y.w} x ${y.h} px · desq. ${y.wd} x ${y.h} · ${num(y.mmW)} x ${num(y.mmH)} mm · diag ${num(y.mmDiag)} mm · ${num(y.pctSource)}% · L/R ${pxv(y.left)} T/B ${pxv(y.top)}`]];
+    }),
+  ];
+}
+
+// all calculation values of a camera group as TSV (one "label<TAB>value" row each, lens table with its columns)
+function calcTSV(gi) {
+  const g = S.groups[gi], c = groupCalc(g);
+  const cell = (v) => String(v == null ? '' : v).replace(/\s*\n\s*/g, ' · ').replace(/\t/g, ' ');
+  const lines = [[g.name, `${c.cam ? c.cam.brand + ' ' + c.cam.model : 'Custom'} · ${c.mode.name}`]];
+  calcRows(g, c).forEach(([k, v]) => lines.push([k, v]));
+  const lenses = groupLenses(g);
+  if (lenses.length) {
+    lines.push([]);
+    lines.push(['Optique', 'Ø cercle (mm)', `Capteur (Ø ${num(c.fr.source.mmDiag)})`, `Framelines (Ø ${num(c.fr.frame.mmDiag)})`, `Extraction (Ø ${num(c.fr.extraction.mmDiag)})`]);
+    lenses.forEach((l) => {
+      const cv = (w, hh) => { const r = E.lensCoverage(w, hh, l.circle); return `${r.covers ? 'couvre' : 'vignette'} ${num(r.pctArea, 1)}%`; };
+      lines.push([l.label, `${l.approx ? '~' : ''}${l.circle}`, cv(c.fr.source.mmW, c.fr.source.mmH), cv(c.fr.frame.mmW, c.fr.frame.mmH), cv(c.fr.extraction.mmW, c.fr.extraction.mmH)]);
+    });
+  }
+  return lines.map((r) => r.map(cell).join('\t')).join('\n');
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
+}
+function calcTablesHTML(g, c) {
+  const rows = calcRows(g, c);
+  const half = Math.ceil(rows.length / 2);
+  const tbl = (rs) => `<table class="calc">${rs.map(([k, val]) => `<tr><td>${esc(k)}</td><td class="num">${esc(val)}</td></tr>`).join('')}</table>`;
+  let h = `<div class="calcgrid">${tbl(rows.slice(0, half))}${tbl(rows.slice(half))}</div>`;
+  const lenses = groupLenses(g);
+  if (lenses.length) {
+    h += `<table class="calc lens"><tr><th>Optique</th><th>Ø cercle</th><th>Capteur (${num(c.fr.source.mmDiag)})</th><th>Framelines (${num(c.fr.frame.mmDiag)})</th><th>Extraction (${num(c.fr.extraction.mmDiag)})</th></tr>`;
+    lenses.forEach((l) => {
+      const cell = (w, hh) => { const r = E.lensCoverage(w, hh, l.circle); return `<td class="num ${r.covers ? 'ok' : 'ko'}">${r.covers ? '✓ couvre' : '✕ vignette'} · ${num(r.pctArea, 1)}%</td>`; };
+      h += `<tr><td>${esc(l.label)}</td><td class="num">${l.approx ? '~' : ''}${l.circle} mm</td>${cell(c.fr.source.mmW, c.fr.source.mmH)}${cell(c.fr.frame.mmW, c.fr.frame.mmH)}${cell(c.fr.extraction.mmW, c.fr.extraction.mmH)}</tr>`;
+    });
+    h += '</table>';
+  }
+  return h;
+}
+
+function viewCalc(v) {
+  let h = '<div class="toolbar"><button data-act2="csv">Exporter CSV</button></div>';
+  S.groups.forEach((g) => {
+    const c = groupCalc(g);
+    h += `<h2 style="display:flex;align-items:center;gap:10px">${esc(g.name)} — ${esc(c.cam ? c.cam.brand + ' ' + c.cam.model : 'Custom')} · ${esc(c.mode.name)}<span style="flex:1"></span><button class="ghost" data-dl="copy" data-gi="${S.groups.indexOf(g)}" title="Copie toutes les valeurs (tabulations) : colle directement dans Excel, Numbers ou Google Sheets">⧉ Copier pour tableur</button></h2>${calcTablesHTML(g, c)}`;
+  });
+  S.outputs.forEach((o) => outputGroups(o).forEach((g) => {
+    const c = groupCalc(g); const { oc, ctx } = outputLeader(o, g, c);
+    h += `<h2>Sortie ${esc(o.label)} ${esc(o.format)} ← ${esc(g.name)}</h2><table class="calc">
+      <tr><td>Résolution</td><td class="num">${oc.w} x ${oc.h} px</td></tr>
+      <tr><td>Placement</td><td class="num">${esc(OUT_MODES[o.mode])} · échelle ${oc.scale.toFixed(4)}</td></tr>
+      <tr><td>Image caméra dans la sortie</td><td class="num">${oc.image.w} x ${oc.image.h} px (barres L/R ${oc.bars.left}/${oc.bars.right}, H/B ${oc.bars.top}/${oc.bars.bottom})</td></tr>
+      <tr><td>Framelines 100%</td><td class="num">${ctx.frame}</td></tr>
+      <tr><td>Extraction</td><td class="num">${ctx.extraction}</td></tr>
+      <tr><td>Blanking pour l’extraction</td><td class="num">${ctx.blanking}</td></tr>
+    </table>`;
+  }));
+  v.innerHTML = h;
+}
+
+function coverageOpts(g, c) {
+  const cam = c.cam;
+  const fr = c.fr;
+  // grey = full sensor (Open Gate, else the largest mode); red = the selected recording mode
+  const og = cam ? (cam.modes.find((m) => /open gate|\bOG\b/i.test(m.name)) || cam.modes.slice().sort((a, b) => b.mm[0] * b.mm[1] - a.mm[0] * a.mm[1])[0]) : c.mode;
+  const lenses = groupLenses(g).map((l) => ({ name: l.label, circle: l.circle, approx: l.approx }));
+  const extraFrames = (c.extras || []).map((e) => ({ mmW: e.fr.extraction.mmW, mmH: e.fr.extraction.mmH, color: e.x.color, dashed: e.x.dashed, label: `${e.letter} · ${ratioTxt(e.fr.input.ratio)} ${+(e.fr.input.safety * 100).toFixed(2)}%` }));
+  return { title: cam ? `${cam.brand}\n${cam.model}` : 'Custom', sensor: og, mode: c.mode, lenses, extraFrames,
+    frameline: { mmW: fr.extraction.mmW, mmH: fr.extraction.mmH, px: [fr.extraction.w, fr.extraction.h],
+      label: `framelines ${ratioTxt(fr.input.ratio)} · ${(fr.input.safety * 100).toFixed(0)}% · ${fr.extraction.w} x ${fr.extraction.h} px · ${num(fr.extraction.mmW)} x ${num(fr.extraction.mmH)} mm (Ø ${num(fr.extraction.mmDiag)})` } };
+}
+
+function viewCoverage(v) {
+  let h = '<div class="toolbar"><span class="hint">Échelle mm · gris : capteur Open Gate · rouge : résolution choisie · coins noirs : framelines à l’extraction · disques : cercles image. Optiques à choisir dans chaque groupe caméra (« Couverture optique »).</span></div><div class="grid">';
+  S.groups.forEach((g, gi) => {
+    const c = groupCalc(g);
+    const svg = R.coverageSVG(coverageOpts(g, c));
+    h += `<div class="pv"><div class="pvh"><b>${esc(g.name)}</b><span class="dim">${esc(c.cam ? c.cam.model : '')}</span><span class="spacer"></span><button class="ghost" data-dl="cov" data-gi="${gi}" data-fmt="png">PNG</button><button class="ghost" data-dl="cov" data-gi="${gi}" data-fmt="svg">SVG</button></div>
+      <div class="cov">${svg}</div>`;
+    const lenses = groupLenses(g);
+    if (lenses.length) {
+      h += '<div class="pvf" style="flex-direction:column">';
+      lenses.forEach((l) => {
+        const r = E.lensCoverage(c.fr.extraction.mmW, c.fr.extraction.mmH, l.circle);
+        const rs = E.lensCoverage(c.fr.source.mmW, c.fr.source.mmH, l.circle);
+        h += `<span>${esc(l.label)} Ø${l.circle} : extraction <b class="${r.covers ? 'ok' : 'ko'}">${r.covers ? 'couverte' : 'vignette'}</b> (marge ${num(r.margin)} mm, ${num(r.pctArea, 1)}%) · mode complet <b class="${rs.covers ? 'ok' : 'ko'}">${rs.covers ? 'couvert' : num(rs.pctArea, 1) + '%'}</b></span>`;
+      });
+      h += '</div>';
+    }
+    h += '</div>';
+  });
+  v.innerHTML = h + '</div>';
+}
+
+// ───────────────────────────────────────────── document pages
+function parseKV(text) {
+  const rows = [];
+  String(text || '').split('\n').forEach((ln) => {
+    if (!ln.trim()) return;
+    if (/^\s/.test(ln) && rows.length) { rows[rows.length - 1][1] += '\n' + ln.trim(); return; }
+    const i = ln.indexOf(':');
+    if (i < 0) { if (rows.length) rows[rows.length - 1][1] += '\n' + ln.trim(); else rows.push([ln.trim(), '']); return; }
+    rows.push([ln.slice(0, i).trim(), ln.slice(i + 1).trim()]);
+  });
+  return rows;
+}
+function parseSections(text) {
+  const secs = []; let cur = null;
+  String(text || '').split('\n').forEach((ln) => {
+    const m = ln.match(/^##\s*(.+)$/);
+    if (m) { cur = { title: m[1].trim(), body: '' }; secs.push(cur); }
+    else if (cur) cur.body += ln + '\n';
+  });
+  return secs.map((s) => ({ title: s.title, rows: parseKV(s.body) }));
+}
+
+async function buildPages() {
+  const pages = [], P = R.PAGE;
+  const doc = S.project;
+  const newPage = (title, sub) => { const cv = document.createElement('canvas'); cv.width = P.w; cv.height = P.h; const ctx = cv.getContext('2d'); const m = R.pageHeader(ctx, doc, title, sub); pages.push(cv); return { cv, ctx, m }; };
+  const colW = (P.w - 2 * 230 - 120) / 2;
+
+  // 1. sensor use
+  for (let i = 0; i < S.groups.length; i += 2) {
+    const { ctx, m } = newPage('Camera sensor use');
+    S.groups.slice(i, i + 2).forEach((g, k) => {
+      const c = groupCalc(g), fr = c.fr;
+      const x = m + k * (colW + 120);
+      R.sectionTitle(ctx, x, 420, colW, `Main framelines ${g.name} (${c.cam ? c.cam.model : 'custom'})`);
+      ctx.fillStyle = '#000'; ctx.textAlign = 'left';
+      let y = 480;
+      const L = cameraLeader(g, c, { doc: true });
+      L.texts.header = null;
+      const box = R.fitBox(fr.source.wd, fr.source.h, colW, 470);
+      // header line above chart
+      R.setFont(ctx, 15, 700); const hd = `${c.mode.name}`; ctx.fillText(hd, x, y); const hw = ctx.measureText(hd).width;
+      R.setFont(ctx, 15, 400); ctx.fillText(` - ${fr.source.w} x ${fr.source.h} px (${sqLabel(fr.input.squeeze)})`, x + hw, y);
+      y += 14;
+      const cv = document.createElement('canvas'); L.style.textScale = 1.4; R.drawLeader(cv, L, Math.min(1, 1400 / L.W));
+      ctx.drawImage(cv, x, y, box.w, box.h); ctx.strokeStyle = '#666'; ctx.lineWidth = 1.5; ctx.strokeRect(x, y, box.w, box.h);
+      y += box.h + 70;
+      const rows = [['Captured image', `${fr.source.w} px  x  ${fr.source.h} px`], ['Lens squeeze', `${(+fr.input.squeeze).toFixed(fr.input.squeeze * 100 % 10 ? 2 : 1)}x`],
+        ['desqueezed dimensions', `${fr.source.wd} px  x  ${fr.source.h} px`], ['Framelines ratio', ratioTxt(fr.input.ratio)], ['Frameleader safety', `${num(fr.input.safety * 100)}%`],
+        ['Used resolution', `${fr.extraction.w} px  x  ${fr.extraction.h} px`], ['Used resolution desq.', `${fr.extraction.wd} px  x  ${fr.extraction.h} px`],
+        ['Used sensor area', `${num(fr.extraction.mmW)} x ${num(fr.extraction.mmH)} mm`], ['% from source', `${num(fr.extraction.pctSource)}%`], ['Project framerate', `${S.project.fps} fps`]];
+      y = R.table(ctx, x + 20, y, 560, rows, 250, { centerValues: true, fs: 15, rowH: 37 });
+      if (g.note) {
+        y += 50; R.setFont(ctx, 15, 700); ctx.fillStyle = '#000'; ctx.font = `italic 700 15px Helvetica`; ctx.fillText('note :', x + 20, y); y += 28;
+        ctx.font = 'italic 400 15px Helvetica'; R.wrap(ctx, g.note, colW - 40).forEach((l) => { ctx.fillText(l, x + 20, y); y += 26; });
+      }
+    });
+  }
+  // 2. coverage
+  for (let i = 0; i < S.groups.length; i += 2) {
+    const { ctx, m } = newPage('Sensor coverage');
+    const grp = S.groups.slice(i, i + 2);
+    for (let k = 0; k < grp.length; k++) {
+      const g = grp[k], c = groupCalc(g);
+      const x = m + k * (colW + 120);
+      R.sectionTitle(ctx, x, 420, Math.min(colW, 600), `${g.name} (${c.cam ? c.cam.model : 'custom'})`);
+      const img = await R.svgToImage(R.coverageSVG(coverageOpts(g, c)));
+      const s = Math.min(colW, 900);
+      ctx.drawImage(img, x + (colW - s) / 2, 470, s, s);
+    }
+  }
+  // 3. outputs
+  for (const o of S.outputs) {
+    for (const g of outputGroups(o)) {
+      const c = groupCalc(g);
+      const { L, oc, ctx: vars } = outputLeader(o, g, c, { doc: true });
+      const { ctx, m } = newPage(o.title || o.label);
+      const x = m;
+      R.sectionTitle(ctx, x, 420, colW, `${o.sectionTitle || 'Transcoding format'} : ${c.cam ? c.cam.model : g.name}`);
+      let y = 470;
+      ctx.fillStyle = '#000'; R.setFont(ctx, 15, 700); const t1 = `${o.label} ${o.format}`; ctx.fillText(t1, x + 6, y);
+      const w1 = ctx.measureText(t1).width; R.setFont(ctx, 15, 400); ctx.fillText(` - ${oc.w} x ${oc.h} px`, x + 6 + w1, y);
+      R.setFont(ctx, 17, 700); ctx.textAlign = 'right'; ctx.fillText(sqTag(c.fr.input.squeeze), x + colW - 6, y); ctx.textAlign = 'left';
+      y += 12;
+      const cv = document.createElement('canvas'); drawOutput(cv, L, oc, o, Math.min(1, 1400 / L.W));
+      const box = R.fitBox(cv.width, cv.height, colW - 10, 440);
+      ctx.drawImage(cv, x + 5, y, box.w, box.h); ctx.strokeStyle = '#666'; ctx.lineWidth = 1.5; ctx.strokeRect(x + 5, y, box.w, box.h);
+      y += box.h + 28;
+      if (o.caption) { R.setFont(ctx, 16, 400); ctx.fillStyle = '#999'; ctx.fillText(fill(o.caption, vars), x + 20, y); }
+      y += 32;
+      const rows = parseKV(fill(o.specs, vars)).map((r) => (r[0] === 'Resolution' ? [r[0], r[1], { bold: true }] : r));
+      R.table(ctx, x, y, colW, rows, 270, { fs: 15, rowH: 37 });
+      // right column
+      let ry = 420; const rx = m + colW + 120;
+      parseSections(fill(o.sections, vars)).forEach((sec) => {
+        R.sectionTitle(ctx, rx, ry, colW, sec.title);
+        ry = R.table(ctx, rx, ry + 30, colW, sec.rows, 270, { fs: 15, rowH: 37 }) + 80;
+      });
+    }
+  }
+  pages.forEach((cv, i) => R.pageNumber(cv.getContext('2d'), i + 1));
+  return pages;
+}
+
+let docBuildId = 0;
+async function viewDoc(v) {
+  const id = ++docBuildId;
+  v.innerHTML = '<div class="toolbar"><button class="primary" data-act2="pdf">Exporter le PDF</button><button data-act2="pagespng">Exporter les pages en PNG</button><span class="hint">Pages A4 paysage : usage capteur, couverture, une page par sortie et par groupe caméra.</span></div><div class="pages" id="pages"></div>';
+  const pages = await buildPages();
+  if (id !== docBuildId) return;
+  const box = $('#pages'); pages.forEach((p) => box.appendChild(p));
+}
+
+// ───────────────────────────────────────────── exports
+const safeName = (s) => String(s || '').replace(/[^\w\-.]+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+function camFileName(g, c, ext) { const fr = c.fr; return `${safeName(S.project.project)}_${safeName(g.name)}_${safeName(c.mode.name)}_${fr.source.w}x${fr.source.h}_${num(fr.input.ratio)}_${(fr.input.safety * 100).toFixed(0)}pc${fr.input.squeeze !== 1 ? '_' + fr.input.squeeze + 'x' : ''}_FL.${ext}`; }
+function outFileName(o, g, oc, ext, suffix) {
+  // outputs sharing label, format and size (e.g. two placements of one codec) are told apart, else one file overwrites the other
+  const key = (x) => [safeName(x.label), safeName(x.format), x.px.map(Number).join('x')].join('|').toLowerCase();
+  const twins = S.outputs.filter((x) => key(x) === key(o));
+  const sameMode = twins.filter((x) => x.mode === o.mode);
+  const tell = twins.length > 1 ? '_' + o.mode + (sameMode.length > 1 ? sameMode.indexOf(o) + 1 : '') : '';
+  return `${safeName(S.project.project)}_${safeName(o.label)}_${safeName(o.format)}_${oc.w}x${oc.h}${tell}_${safeName(g.name)}_FL${suffix || ''}.${ext}`;
+}
+
+function canvasData(cv, fmt) {
+  if (fmt === 'tiff') {
+    const bytes = R.encodeTIFF(cv.getContext('2d').getImageData(0, 0, cv.width, cv.height));
+    return bytesToDataURL(bytes, 'image/tiff');
+  }
+  return cv.toDataURL('image/png');
+}
+function bytesToDataURL(bytes, mime) {
+  let bin = ''; const CH = 0x8000;
+  for (let i = 0; i < bytes.length; i += CH) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+  return `data:${mime};base64,` + btoa(bin);
+}
+async function deliver(filename, dataURL, sub) {
+  const folder = S.exp.folder;
+  if (folder) {
+    const r = await fetch('/api/save-file', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: folder, subfolder: sub != null ? sub : S.exp.subfolder, filename, data: dataURL }) }).then((r) => r.json()).catch((e) => ({ error: String(e) }));
+    if (r.error) throw new Error(r.error);
+    return r.path;
+  }
+  const a = document.createElement('a'); a.href = dataURL; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  return filename;
+}
+function arriOk(g, c) { return !!(c.cam && E.arriFlavour(c.cam.brand, c.cam.model)); }
+function arriFile(gi) {
+  const g = S.groups[gi], c = groupCalc(g), fr = c.fr;
+  const xml = E.arriXML(fr, { brand: c.cam.brand, model: c.cam.model, modeName: c.mode.name, centerMarker: S.style.centerCross, extras: (c.extras || []).map((e) => ({ fr: e.fr })) });
+  const name = E.arriFileName(c.cam.model, c.mode.name, [fr.source.w, fr.source.h], fr.input.squeeze, fr.input.ratio, fr.input.safety);
+  return { name, data: 'data:application/xml;base64,' + btoa(unescape(encodeURIComponent(xml))) };
+}
+function renderCamFull(gi) { const g = S.groups[gi], c = groupCalc(g); const cv = document.createElement('canvas'); R.drawLeader(cv, cameraLeader(g, c), 1); return { cv, name: (ext) => camFileName(g, c, ext) }; }
+function renderOutFull(oi, gi) { const o = S.outputs[oi], g = S.groups[gi], c = groupCalc(g); const { L, oc } = outputLeader(o, g, c); const cv = document.createElement('canvas'); R.drawLeader(cv, L, 1); return { cv, name: (ext) => outFileName(o, g, oc, ext) }; }
+async function coveragePNG(gi) {
+  const g = S.groups[gi], c = groupCalc(g); const svg = R.coverageSVG(coverageOpts(g, c));
+  const img = await R.svgToImage(svg); const cv = document.createElement('canvas'); cv.width = 2400; cv.height = 2400;
+  cv.getContext('2d').drawImage(img, 0, 0, 2400, 2400);
+  return { cv, svg, name: (ext) => `${safeName(S.project.project)}_${safeName(g.name)}_coverage.${ext}` };
+}
+function csvText() {
+  const lines = [['group', 'camera', 'mode', 'field', 'value']];
+  S.groups.forEach((g) => { const c = groupCalc(g); calcRows(g, c).forEach(([k, v]) => lines.push([g.name, c.cam ? c.cam.model : 'custom', c.mode.name, k, v])); });
+  S.outputs.forEach((o) => outputGroups(o).forEach((g) => { const c = groupCalc(g); const { oc, ctx } = outputLeader(o, g, c);
+    [['output', `${o.label} ${o.format}`], ['resolution', ctx.resolution], ['image', `${oc.image.w} x ${oc.image.h} px`], ['extraction', ctx.extraction], ['blanking', ctx.blanking]].forEach(([k, v]) => lines.push([g.name, '', o.label, k, v])); }));
+  return lines.map((l) => l.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
+}
+async function pdfDataURL() {
+  const pages = await buildPages();
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  pages.forEach((cv, i) => { if (i) pdf.addPage(); pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 297, 210); });
+  return pdf.output('datauristring');
+}
+
+async function onDownload(b) {
+  const fmt = b.dataset.fmt;
+  try {
+    let path;
+    if (b.dataset.dl === 'copy') { await copyText(calcTSV(+b.dataset.gi)); toast('Calculs copiés — colle-les dans ton tableur'); return; }
+    if (b.dataset.dl === 'cam') { const r = renderCamFull(+b.dataset.gi); path = await deliver(r.name(fmt === 'tiff' ? 'tif' : 'png'), canvasData(r.cv, fmt)); }
+    if (b.dataset.dl === 'out') { const r = renderOutFull(+b.dataset.oi, +b.dataset.gi); path = await deliver(r.name(fmt === 'tiff' ? 'tif' : 'png'), canvasData(r.cv, fmt)); }
+    if (b.dataset.dl === 'wm') { const r = await renderOutWatermark(+b.dataset.oi, +b.dataset.gi); if (!r) return toast('Cette sortie n’a pas de watermark'); path = await deliver(r.name(), canvasData(r.cv, 'png')); }
+    if (b.dataset.dl === 'view') { const r = renderOutView(+b.dataset.oi, +b.dataset.gi); path = await deliver(r.name('png'), canvasData(r.cv, 'png')); }
+    if (b.dataset.dl === 'xml') { const f = arriFile(+b.dataset.gi); path = await deliver(f.name, f.data); }
+    if (b.dataset.dl === 'cov') { const r = await coveragePNG(+b.dataset.gi); path = fmt === 'svg' ? await deliver(r.name('svg'), 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(r.svg)))) : await deliver(r.name('png'), r.cv.toDataURL('image/png')); }
+    toast('Exporté : ' + path);
+  } catch (e) { toast('Erreur : ' + e.message, 5000); }
+}
+
+async function exportAll() {
+  const x = S.exp, done = [];
+  const ext = x.format === 'tiff' ? 'tif' : 'png';
+  try {
+    if (x.camera) for (let gi = 0; gi < S.groups.length; gi++) { const r = renderCamFull(gi); done.push(await deliver(r.name(ext), canvasData(r.cv, x.format))); }
+    if (x.outputs) for (let oi = 0; oi < S.outputs.length; oi++) for (const g of outputGroups(S.outputs[oi])) { const gi = S.groups.indexOf(g), r = renderOutFull(oi, gi); done.push(await deliver(r.name(ext), canvasData(r.cv, x.format)));
+      const w = x.watermarks ? await renderOutWatermark(oi, gi) : null; if (w) done.push(await deliver(w.name(), canvasData(w.cv, 'png')));
+      const v = x.views ? renderOutView(oi, gi) : null; if (v) done.push(await deliver(v.name('png'), canvasData(v.cv, 'png')));
+    }
+    if (x.xml) for (let gi = 0; gi < S.groups.length; gi++) { if (!arriOk(S.groups[gi], groupCalc(S.groups[gi]))) continue; const f = arriFile(gi); done.push(await deliver(f.name, f.data)); }
+    if (x.coverage) for (let gi = 0; gi < S.groups.length; gi++) { const r = await coveragePNG(gi); done.push(await deliver(r.name('png'), r.cv.toDataURL('image/png'))); }
+    if (x.pdf) done.push(await deliver(`${safeName(S.project.project)}_${safeName(S.project.docTitle)}_${safeName(S.project.version)}.pdf`, await pdfDataURL()));
+    if (x.csv) done.push(await deliver(`${safeName(S.project.project)}_frameleader.csv`, 'data:text/csv;base64,' + btoa(unescape(encodeURIComponent(csvText())))));
+    toast(`${done.length} fichier(s) exporté(s)${x.folder ? ' dans ' + x.folder + (x.subfolder ? '/' + x.subfolder : '') : ''}`, 4000);
+    return true;
+  } catch (e) { toast('Erreur : ' + e.message, 6000); return false; }
+}
+
+/** Does this output carry a watermark (its own, or the camera frameleaders' one)? */
+function hasWatermark(o) {
+  const w = o.watermark || newOutputWm(), g = S.style.watermark;
+  return w.source === 'own' ? !!(w.imgData || String(w.text || '').trim()) : w.source === 'global' && !!(g.enabled && (g.imgData || g.text));
+}
+/** The watermark alone on a transparent raster of the output size; null without watermark. */
+async function renderOutWatermark(oi, gi) {
+  const o = S.outputs[oi], g = S.groups[gi], c = groupCalc(g);
+  if (!hasWatermark(o)) return null;
+  const { L, oc } = outputLeader(o, g, c), img = L.style.watermark.img;
+  if (img && !img.complete) await img.decode();
+  const cv = R.drawWatermarkOnly(document.createElement('canvas'), L);
+  return { cv, name: () => outFileName(o, g, oc, 'png', '_WATERMARK').replace('_FL_WATERMARK.', '_WATERMARK.') };
+}
+/** The preview as shown (output + what falls outside it) at full size; null when the preview already is the delivered picture. */
+function renderOutView(oi, gi) {
+  const o = S.outputs[oi], g = S.groups[gi], c = groupCalc(g), { L, oc } = outputLeader(o, g, c);
+  if (!(o.showOutside && outsideInfo(oc).any)) return null;
+  const cv = document.createElement('canvas'); drawOutput(cv, L, oc, o, 1);
+  return { cv, name: (ext) => outFileName(o, g, oc, ext, '_VUE') };
+}
+
+// ───────────────────────────────────────────── modals
+function modal(title, body, buttons) {
+  const ov = document.createElement('div'); ov.className = 'ov';
+  ov.innerHTML = `<div class="modal"><div class="mh">${title}</div><div class="mb">${body}</div><div class="mf"></div></div>`;
+  const mf = $('.mf', ov);
+  buttons.forEach(([label, fn, cls]) => { const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.onclick = async () => { if ((await fn(ov)) !== false) ov.remove(); }; mf.appendChild(b); });
+  ov.addEventListener('mousedown', (e) => { if (e.target === ov) ov.remove(); });
+  document.body.appendChild(ov);
+  return ov;
+}
+
+function exportModal() {
+  const x = S.exp;
+  const ov = modal('Exporter', `
+    <div class="fld"><span>Dossier de destination (vide = téléchargements du navigateur)</span><div style="display:flex;gap:6px"><input id="exFolder" value="${esc(x.folder)}"><button id="exBrowse">Parcourir…</button></div></div>
+    <div class="row">${fld('Sous-dossier', `<input id="exSub" value="${esc(x.subfolder)}">`)}${fld('Format des frameleaders', `<select id="exFmt">${opt('png', 'PNG', x.format)}${opt('tiff', 'TIFF (non compressé)', x.format)}</select>`)}</div>
+    <div class="row"><label class="chk"><input type="checkbox" id="exCam" ${x.camera ? 'checked' : ''}> Frameleaders caméra (${S.groups.length})</label><label class="chk"><input type="checkbox" id="exOut" ${x.outputs ? 'checked' : ''}> Frameleaders de sortie</label></div>
+    <div class="row"><label class="chk"><input type="checkbox" id="exCov" ${x.coverage ? 'checked' : ''}> Couverture optique (PNG)</label><label class="chk" title="PNG identique à l’aperçu, avec la zone hors sortie (fichier _VUE, plus grand que la sortie)"><input type="checkbox" id="exViews" ${x.views ? 'checked' : ''}> Vues avec zone hors sortie</label><label class="chk" title="PNG transparent aux dimensions de la sortie, à superposer aux dailies (fichier _WATERMARK)"><input type="checkbox" id="exWm" ${x.watermarks ? 'checked' : ''}> Watermarks seules (PNG transparent)</label><label class="chk"><input type="checkbox" id="exPdf" ${x.pdf ? 'checked' : ''}> Document PDF</label></div>
+    <div class="row"><label class="chk"><input type="checkbox" id="exCsv" ${x.csv ? 'checked' : ''}> Calculs (CSV)</label><label class="chk"><input type="checkbox" id="exXml" ${x.xml ? 'checked' : ''}> XML framelines ARRI (Alexa)</label></div>`,
+    [['Annuler', () => true], ['Exporter', async (ov) => {
+      Object.assign(x, { folder: $('#exFolder', ov).value.trim(), subfolder: $('#exSub', ov).value.trim(), format: $('#exFmt', ov).value,
+        camera: $('#exCam', ov).checked, outputs: $('#exOut', ov).checked, views: $('#exViews', ov).checked, watermarks: $('#exWm', ov).checked, coverage: $('#exCov', ov).checked, pdf: $('#exPdf', ov).checked, csv: $('#exCsv', ov).checked, xml: $('#exXml', ov).checked });
+      saveLocal(); toast('Export en cours…', 60000);
+      return await exportAll();
+    }, 'primary']]);
+  $('#exBrowse', ov).onclick = async () => {
+    const f = $('#exFolder', ov), b = $('#exBrowse', ov);
+    b.disabled = true; b.textContent = 'Finder…';
+    try {
+      const r = await fetch('/api/choose-folder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: f.value || '~' }) }).then((r) => r.json());
+      if (r.path) f.value = r.path;
+      else if (r.unsupported) browseModal(f.value || '~', (p) => (f.value = p)); // non-macOS fallback
+    } catch (e) { browseModal(f.value || '~', (p) => (f.value = p)); }
+    finally { b.disabled = false; b.textContent = 'Parcourir…'; window.focus(); }
+  };
+}
+
+async function browseModal(start, cb) {
+  let cur = start;
+  const ov = modal('Choisir un dossier', '<div class="mono" id="bPath"></div><div class="dirs" id="bDirs"></div><div style="display:flex;gap:6px"><input id="bNew" placeholder="Nouveau dossier"><button id="bMk">Créer</button></div>',
+    [['Annuler', () => true], ['Choisir ce dossier', () => { cb(cur); }, 'primary']]);
+  async function load(p) {
+    const r = await fetch('/api/browse?path=' + encodeURIComponent(p)).then((r) => r.json());
+    cur = r.path; $('#bPath', ov).textContent = r.path;
+    $('#bDirs', ov).innerHTML = (r.parent ? `<div data-p="${esc(r.parent)}">⬑ ..</div>` : '') + r.dirs.map((d) => `<div data-p="${esc(d.path)}">📁 ${esc(d.name)}</div>`).join('');
+  }
+  $('#bDirs', ov).onclick = (e) => { const d = e.target.closest('[data-p]'); if (d) load(d.dataset.p); };
+  $('#bMk', ov).onclick = async () => { const name = $('#bNew', ov).value.trim(); if (!name) return; const r = await fetch('/api/mkdir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: cur, name }) }).then((r) => r.json()); if (r.path) load(r.path); };
+  load(cur);
+}
+
+async function saveCustom(kind, item) {
+  const cur = await fetch('/api/custom').then((r) => r.json());
+  cur[kind] = cur[kind] || [];
+  if (kind === 'cameras') {
+    const ex = cur.cameras.find((c) => c.brand === item.brand && c.model === item.model);
+    if (ex) ex.modes = ex.modes.filter((m) => m.name !== item.modes[0].name).concat(item.modes); else cur.cameras.push(item);
+  } else cur[kind] = cur[kind].filter((x) => !(x.name === item.name && (x.brand || '') === (item.brand || ''))).concat([item]);
+  await fetch('/api/custom', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cur) });
+  await loadData();
+}
+// add a camera to the project, picked from the full camera list
+function addCameraModal() {
+  const letters = 'ABCDEFGHIJKL', last = S.groups[S.groups.length - 1];
+  const brands = [...new Set(DATA.cameras.map((c) => c.brand))];
+  const camOpts = brands.map((br) => `<optgroup label="${esc(br)}">${DATA.cameras.map((c, ci) => (c.brand === br ? `<option value="${ci}">${esc(c.brand)} ${esc(c.model)}${c.custom ? ' (perso)' : ''}</option>` : '')).join('')}</optgroup>`).join('');
+  const ov = modal('Ajouter une caméra au projet', `
+    <div class="row">${fld('Nom', `<input id="acN" value="Camera ${letters[S.groups.length] || S.groups.length + 1}">`)}${fld('Caméra', `<select id="acC">${camOpts}</select>`)}</div>
+    ${fld('Mode / résolution', '<select id="acM"></select>')}
+    <div class="row3">${fld('Desqueeze', `<select id="acS">${SQUEEZES.map((x) => opt(x, x.toFixed(x * 100 % 10 ? 2 : 1) + 'x', last ? last.squeeze : 1)).join('')}</select>`)}${fld('Ratio framelines', `<select id="acR">${RATIOS.map(([k, l]) => opt(k, l, last ? String(+E.parseRatio(last.ratio)) : '2')).join('')}</select>`)}${fld('Safety %', `<input id="acF" type="number" value="${last ? last.safety : 95}">`)}</div>
+    ${fld('Type de frameleader', `<select id="acT">${LEADER_TYPES.map(([k, l]) => opt(k, l, S.groups.some((x) => x.leaderType === 'main') ? 'additional' : 'main')).join('')}</select>`)}
+    <div class="hint">Caméra absente de la liste ? « + caméra / mode perso… » en bas du panneau.</div>`,
+    [['Annuler', () => true], ['Ajouter', (ov) => {
+      const c = DATA.cameras[+$('#acC', ov).value];
+      const g = newGroup($('#acN', ov).value.trim() || `Camera ${S.groups.length + 1}`, c.brand, c.model, $('#acM', ov).value);
+      Object.assign(g, { squeeze: +$('#acS', ov).value, ratio: $('#acR', ov).value, safety: +$('#acF', ov).value || 95, leaderType: $('#acT', ov).value });
+      if (last) Object.assign(g, { lenses: last.lenses.slice(), lensBrand: last.lensBrand, lensFocals: Object.assign({}, last.lensFocals) });
+      S.groups.push(g); renderSide(); changed(); toast(`${g.name} ajoutée : ${c.brand} ${c.model}`);
+    }, 'primary']]);
+  const modes = () => { const c = DATA.cameras[+$('#acC', ov).value]; $('#acM', ov).innerHTML = c.modes.map((m) => `<option value="${esc(m.name)}">${esc(m.name)} — ${m.px[0]}x${m.px[1]}${m.approx ? ' (≈)' : ''}</option>`).join(''); };
+  $('#acC', ov).onchange = modes;
+  if (last) { const ci = DATA.cameras.findIndex((c) => c.brand === last.brand && c.model === last.model); if (ci >= 0) $('#acC', ov).value = ci; }
+  modes();
+}
+function customCameraModal() {
+  const brands = [...new Set(DATA.cameras.map((c) => c.brand))];
+  const presets = `<option value="">— choisir dans la liste (caméra · mode) —</option>` + brands.map((br) => `<optgroup label="${esc(br)}">${DATA.cameras.filter((c) => c.brand === br).map((c) =>
+    c.modes.map((m, mi) => `<option value="${esc(DATA.cameras.indexOf(c) + ':' + mi)}">${esc(c.model)} — ${esc(m.name)} · ${m.px[0]}x${m.px[1]} · ${num(m.mm[0])}x${num(m.mm[1])} mm${c.custom ? ' (perso)' : ''}</option>`).join('')).join('')}</optgroup>`).join('');
+  const ov = modal('Ajouter une caméra / un mode', `
+    <div class="hint">Ajouté à ta base perso (~/.frameleader/custom.json). Une marque + modèle existants reçoivent un mode de plus. Pars d’une caméra de la liste pour pré-remplir, puis modifie.</div>
+    ${fld('Partir de la liste', `<select id="ccP">${presets}</select>`)}
+    <div class="row">${fld('Marque', `<input id="ccB" list="ccBL"><datalist id="ccBL">${brands.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>`)}${fld('Modèle', '<input id="ccM" list="ccML"><datalist id="ccML"></datalist>')}</div>
+    ${fld('Nom du mode', '<input id="ccN" list="ccNL" placeholder="ex. 4K 17:9"><datalist id="ccNL"></datalist>')}
+    <div class="row4">${fld('Largeur px', '<input id="ccW" type="number">')}${fld('Hauteur px', '<input id="ccH" type="number">')}${fld('Largeur mm', '<input id="ccWm" type="number" step="any">')}${fld('Hauteur mm', '<input id="ccHm" type="number" step="any">')}</div>`,
+    [['Annuler', () => true], ['Ajouter', async (ov) => {
+      const v = (id) => $(id, ov).value.trim();
+      const item = { brand: v('#ccB'), model: v('#ccM'), modes: [{ name: v('#ccN'), px: [+v('#ccW'), +v('#ccH')], mm: [+v('#ccWm'), +v('#ccHm')] }] };
+      if (!item.brand || !item.model || !item.modes[0].name || !(item.modes[0].px[0] > 0 && item.modes[0].mm[0] > 0)) { toast('Tous les champs sont requis'); return false; }
+      await saveCustom('cameras', item); renderSide(); changed(); toast('Caméra ajoutée');
+    }, 'primary']]);
+  const lists = () => {
+    const br = $('#ccB', ov).value.trim(), cams = DATA.cameras.filter((c) => c.brand === br);
+    $('#ccML', ov).innerHTML = cams.map((c) => `<option value="${esc(c.model)}">`).join('');
+    const cam = cams.find((c) => c.model === $('#ccM', ov).value.trim());
+    $('#ccNL', ov).innerHTML = cam ? cam.modes.map((m) => `<option value="${esc(m.name)}">`).join('') : '';
+  };
+  $('#ccB', ov).oninput = lists; $('#ccM', ov).oninput = lists;
+  $('#ccP', ov).onchange = (e) => {
+    if (!e.target.value) return;
+    const [ci, mi] = e.target.value.split(':').map(Number), c = DATA.cameras[ci], m = c.modes[mi];
+    const set = (id, v) => ($(id, ov).value = v);
+    set('#ccB', c.brand); set('#ccM', c.model); set('#ccN', m.name); set('#ccW', m.px[0]); set('#ccH', m.px[1]); set('#ccWm', m.mm[0]); set('#ccHm', m.mm[1]);
+    lists();
+  };
+}
+function customLensModal(brand) {
+  modal('Ajouter une optique', `<div class="row">${fld('Marque', `<input id="clB" list="clBL" value="${esc(brand || '')}"><datalist id="clBL">${DATA.lensBrands.map((b) => `<option value="${esc(b)}">`).join('')}</datalist>`)}${fld('Série / focale', '<input id="clN">')}</div>
+    <div class="row">${fld('Ø cercle image (mm)', '<input id="clD" type="number" step="any">')}<label class="chk" style="align-self:flex-end"><input type="checkbox" id="clA"> valeur approximative</label></div>`,
+    [['Annuler', () => true], ['Ajouter', async (ov) => {
+      const brand = $('#clB', ov).value.trim() || 'Perso', name = $('#clN', ov).value.trim(), circle = +$('#clD', ov).value;
+      if (!name || !(circle > 0)) { toast('Série et diamètre requis'); return false; }
+      const item = { brand, name, circle }; if ($('#clA', ov).checked) item.approx = true;
+      await saveCustom('lenses', item); await loadData();
+      S.groups.forEach((g) => { if (g.lensBrand === brand || !g.lensBrand) g.lensBrand = brand; });
+      renderSide(); changed(); toast('Optique ajoutée');
+    }, 'primary']]);
+}
+
+// full-screen view; ↑ / ↓ walk through the images of the same kind (all outputs, or all cameras)
+function lightbox(src) {
+  const kind = src.dataset.pv ? src.dataset.pv.split('-')[0] : 'page'; // document pages carry no data-pv
+  const list = kind === 'page' ? $$('#pages canvas') : $$(`canvas[data-pv^="${kind}-"]`);
+  let i = Math.max(0, list.indexOf(src));
+  const ov = document.createElement('div'); ov.className = 'ov';
+  const cv = document.createElement('canvas'), cap = document.createElement('div'); cap.className = 'cap';
+  const b = document.createElement('button'); b.className = 'close'; b.textContent = '✕';
+  const show = () => {
+    const c = list[i], [, a, g] = (c.dataset.pv || '').split('-');
+    cv.width = c.width; cv.height = c.height; cv.getContext('2d').drawImage(c, 0, 0);
+    const o = S.outputs[a], grp = kind === 'page' ? null : S.groups[kind === 'out' ? g : a];
+    cap.textContent = [kind === 'out' && o ? `${o.label} ${o.format}` : '', grp ? grp.name : '', list.length > 1 ? `${i + 1} / ${list.length}  ↑ ↓` : ''].filter(Boolean).join(' · ');
+  };
+  const onKey = (e) => {
+    if (!ov.isConnected) { document.removeEventListener('keydown', onKey, true); return; } // closed by click or Escape
+    const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+    if (!d || e.metaKey || e.ctrlKey || e.altKey) return;
+    e.preventDefault(); e.stopPropagation();
+    i = (i + d + list.length) % list.length; show();
+  };
+  document.addEventListener('keydown', onKey, true);
+  ov.append(cv, cap, b); show();
+  ov.onclick = () => ov.remove(); document.body.appendChild(ov);
+}
+
+// ───────────────────────────────────────────── persistence
+function saveLocal() { try { localStorage.setItem('frameleader-state', JSON.stringify(S)); localStorage.setItem('frameleader-project-name', projectName); } catch (e) { /* quota (logo) */ } }
+function migrate(s) {
+  const d = newState();
+  s = Object.assign(d, s);
+  // the 100% framelines outline became opt-in: switch it off once in older states
+  if (s.style && !s.style.frameOutlineOptIn) s.style.frameOutline = false;
+  s.style = Object.assign(defaultStyle(), s.style); s.style.watermark = Object.assign(defaultStyle().watermark, s.style.watermark);
+  s.exp = Object.assign(d.exp, s.exp);
+  s.groups = (s.groups || []).map((g) => Object.assign(newGroup(), g));
+  s.groups.forEach((g) => { if (/X9-8K/.test(g.model)) g.mode = X9_RENAMES[g.mode] || g.mode; });
+  s.groups.forEach((g) => (g.extraFrames || []).forEach((x) => { x.base = x.base || 'extraction'; }));
+  s.groups.forEach((g) => { g.lenses = (g.lenses || []).map((n) => LENS_RENAMES[n] || n); delete g.coverageModes; });
+  if (s.project.info != null) {
+    String(s.project.info).split('\n').forEach((l) => {
+      const m = l.match(/^\s*(dop|director|réalisateur|chef op[^:]*)\s*:\s*(.*)$/i);
+      if (m && m[2].trim()) { if (/^dop|chef/i.test(m[1])) s.project.dop = s.project.dop || m[2].trim(); else s.project.director = s.project.director || m[2].trim(); }
+    });
+    delete s.project.info;
+  }
+  s.project.director = s.project.director || ''; s.project.dop = s.project.dop || '';
+  (s.outputs || []).forEach((o) => { if (o.watermark && !o.watermark.v && o.watermark.text === WM_TEXT_V1) o.watermark.text = WM_TEXT; o.watermark = Object.assign(newOutputWm(), o.watermark); });
+  (s.outputs || []).forEach((o) => { if (o.showOutside == null) o.showOutside = true; if (/horizontally adjusted/.test(o.caption || '')) { o.mode = 'hadj'; o.caption = '{modeCaption}'; if (o.hatchZone === 'safe') o.hatchZone = 'extraction'; } });
+  return s;
+}
+async function refreshProjects() {
+  const list = await fetch('/api/projects').then((r) => r.json()).catch(() => []);
+  $('#projSel').innerHTML = `<option value="">${projectName ? '— ' + esc(projectName) + ' —' : '— projet non enregistré —'}</option>` + list.map((p) => opt(p.name, p.name, '')).join('');
+}
+async function saveProject() {
+  const name = prompt('Nom du projet', projectName || S.project.project || 'Untitled');
+  if (!name) return;
+  const r = await fetch('/api/projects/' + encodeURIComponent(name), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(S) }).then((r) => r.json());
+  projectName = r.name || name; saveLocal(); refreshProjects(); toast('Projet enregistré : ' + projectName); setStatus('Saved');
+}
+async function openProject(name) {
+  const s = await fetch('/api/projects/' + encodeURIComponent(name)).then((r) => r.json());
+  if (s.error) return toast('Introuvable');
+  S = migrate(s); projectName = name; loadWmImg(); renderSide(); changed(); refreshProjects();
+}
+
+async function loadData() {
+  DATA = await fetch('/api/data').then((r) => r.json());
+  DATA.lenses.forEach((l) => {
+    l.brand = l.brand || 'Perso'; l.id = l.brand === 'Perso' ? l.name : `${l.brand} ${l.name}`;
+    if (l.focals) { const v = Object.values(l.focals).map(Number); l.circle = Math.min(...v); l.circleMax = Math.max(...v); }
+  });
+  DATA.lensBrands = [...new Set([...(DATA.lensBrands || []), ...DATA.lenses.map((l) => l.brand)])].sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' }));
+}
+const X9_RENAMES = {"8K 17:9 FF": "FF 8.1K 17:9 (CinemaDNG / ProRes RAW / ProRes 422HQ)", "8K 2.39:1 FF": "FF 8K 2.39:1 (ProRes RAW)", "5.5K 17:9 S35": "S35 5.5K 17:9 (CinemaDNG / ProRes RAW)", "4K 17:9 FF": "FF 4.1K 17:9 (CinemaDNG / ProRes RAW / ProRes 422HQ / H.264)"}; // older mode names
+const LENS_RENAMES = { 'Cooke S4i 12mm': 'Cooke S4/i 12mm', 'Cooke S4i': 'Cooke S4/i', 'Optimo EZ2': 'Angénieux Optimo EZ-1 / EZ-2 (S35)',
+  'ARRI Ultra Prime': 'Zeiss Ultra Prime (ARRI/Zeiss)', 'ARRI Master Prime': 'Zeiss Master Prime (ARRI/Zeiss)', 'ARRI Signature Prime': 'ARRI Signature Prime',
+  'Zeiss Supreme Prime': 'Zeiss Supreme Prime', 'Cooke S7/i': 'Cooke S7/i', 'Leitz Summilux-C': 'Leitz Summilux-C', 'Sigma Cine FF High Speed': 'Sigma Cine FF High Speed',
+  'Canon CN-E Prime FF': 'Canon CN-E Prime FF', 'Panavision Ultra Panatar': 'Panavision Ultra Panatar', 'ARRI Rental DNA LF': 'ARRI Rental DNA LF', 'Hawk65': 'Hawk Hawk65 1.3x (FF)', 'Hawk Hawk65': 'Hawk Hawk65 1.3x (FF)', 'Caldwell Chameleon SC 1.79x (Standard Coverage)': 'Caldwell Chameleon SC 1.8x (Standard Coverage)', 'Caldwell Chameleon XC 1.79x (Extended Coverage)': 'Caldwell Chameleon XC 1.8x (Extended Coverage)' };
+function groupLenses(g) {
+  const fs = g.lensFocals || {};
+  return DATA.lenses.filter((l) => g.lenses.includes(l.id)).map((l) => {
+    const f = l.focals && fs[l.id] && l.focals[fs[l.id]] != null ? fs[l.id] : '';
+    const circle = f ? +l.focals[f] : l.circle;
+    const label = l.id + (f ? ` ${f}mm` : l.focals && l.circleMax !== l.circle ? ' (pire cas)' : '');
+    return Object.assign({}, l, { circle, focal: f, label });
+  });
+}
+const circleTxt = (l) => `Ø${l.approx ? '~' : ''}${l.focals && l.circleMax !== l.circle && !l.focal ? `${l.circle}–${l.circleMax}` : l.circle}`;
+
+// ───────────────────────────────────────────── boot
+(async function boot() {
+  try { await loadData(); } catch (e) { $('#view').innerHTML = '<p>Serveur injoignable. Lance <code>python3 server.py</code>.</p>'; return; }
+  try { const s = JSON.parse(localStorage.getItem('frameleader-state') || 'null'); if (s) S = migrate(s); projectName = localStorage.getItem('frameleader-project-name') || ''; } catch (e) { /* fresh */ }
+  loadWmImg();
+  renderSide(); renderView(); refreshProjects();
+
+  const side = $('#side');
+  side.addEventListener('input', (e) => { if (e.target.tagName !== 'SELECT' && e.target.type !== 'checkbox' && e.target.type !== 'file') onSideInput(e); });
+  side.addEventListener('change', (e) => { if (e.target.type === 'file') return onWmFile(e.target); onSideInput(e); });
+  side.addEventListener('click', onSideClick);
+  const outs = $('#outs');
+  outs.addEventListener('input', (e) => { if (e.target.tagName !== 'SELECT' && e.target.type !== 'checkbox') onSideInput(e); });
+  outs.addEventListener('change', (e) => { if (e.target.type === 'file') return onOutputWmFile(e.target); onSideInput(e); });
+  outs.addEventListener('click', (e) => {
+    const dl = e.target.closest('[data-dl]'); if (dl) return onDownload(dl);
+    if (e.target.tagName === 'CANVAS') return lightbox(e.target);
+    onSideClick(e);
+  });
+  $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; S.tab = b.dataset.tab; saveLocal(); renderView(); };
+  $('#view').addEventListener('click', async (e) => {
+    const dl = e.target.closest('[data-dl]'); if (dl) return onDownload(dl);
+    const a2 = e.target.closest('[data-act2]');
+    if (a2) {
+      try {
+        if (a2.dataset.act2 === 'csv') toast('Exporté : ' + await deliver(`${safeName(S.project.project)}_frameleader.csv`, 'data:text/csv;base64,' + btoa(unescape(encodeURIComponent(csvText())))));
+        if (a2.dataset.act2 === 'pdf') { toast('Génération du PDF…', 30000); toast('Exporté : ' + await deliver(`${safeName(S.project.project)}_${safeName(S.project.docTitle)}_${safeName(S.project.version)}.pdf`, await pdfDataURL())); }
+        if (a2.dataset.act2 === 'pagespng') { const pages = $$('#pages canvas'); for (let i = 0; i < pages.length; i++) await deliver(`${safeName(S.project.project)}_page${i + 1}.png`, pages[i].toDataURL('image/png')); toast(`${pages.length} page(s) exportée(s)`); }
+      } catch (err) { toast('Erreur : ' + err.message, 5000); }
+      return;
+    }
+    if (e.target.tagName === 'CANVAS' && e.target.dataset.pv) lightbox(e.target);
+    if (e.target.tagName === 'CANVAS' && e.target.parentElement.id === 'pages') lightbox(e.target);
+  });
+  $('#btnExport').onclick = exportModal;
+  $('#btnSave').onclick = saveProject;
+  $('#btnNew').onclick = () => { if (!confirm('Nouveau projet ? Les réglages non enregistrés seront remplacés.')) return; S = newState(); projectName = ''; loadWmImg(); renderSide(); changed(); refreshProjects(); };
+  $('#projSel').onchange = (e) => { if (e.target.value) openProject(e.target.value); };
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $$('.ov').forEach((o) => o.remove()); });
+  document.addEventListener('keydown', (e) => {
+    if (!(e.metaKey || e.ctrlKey) || e.altKey || $('.ov')) return;
+    const k = e.key.toLowerCase();
+    if (k === 'z' || k === 'y') { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); histGo(k === 'y' || e.shiftKey ? 1 : -1); }
+  }, true);
+  histInit();
+})();
+
+function onOutputWmFile(input) {
+  const f = input.files[0], o = S.outputs[+input.dataset.wmout]; if (!f || !o) return;
+  const r = new FileReader(); r.onload = () => { o.watermark.imgData = r.result; renderSide(); changed(); }; r.readAsDataURL(f);
+}
+function onWmFile(input) {
+  const f = input.files[0]; if (!f) return;
+  const r = new FileReader(); r.onload = () => { S.style.watermark.imgData = r.result; S.style.watermark.enabled = true; loadWmImg(); renderSide(); changed(); }; r.readAsDataURL(f);
+}
+</script>
+</body>
+</html>

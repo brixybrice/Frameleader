@@ -1,0 +1,156 @@
+{
+  "_note": "px = résolution enregistrée, mm = zone capteur correspondante. approx:true = valeur non vérifiée sur doc constructeur, à contrôler avant usage.",
+  "cameras": [
+    { "brand": "ARRI", "model": "Alexa 35", "pitch": 6.075, "modes": [
+      { "name": "4.6K 3:2 Open Gate", "px": [4608, 3164], "mm": [27.99, 19.22] },
+      { "name": "4.6K 16:9", "px": [4608, 2592], "mm": [27.99, 15.75] },
+      { "name": "4K 16:9", "px": [4096, 2304], "mm": [24.88, 14.00] },
+      { "name": "4K 2:1", "px": [4096, 2048], "mm": [24.88, 12.44] },
+      { "name": "UHD (from 4K 16:9)", "px": [3840, 2160], "mm": [24.88, 14.00] },
+      { "name": "3.3K 6:5", "px": [3328, 2790], "mm": [20.22, 16.95] },
+      { "name": "3K 1:1", "px": [3072, 3072], "mm": [18.66, 18.66] },
+      { "name": "2.7K 8:9", "px": [2743, 3086], "mm": [16.66, 18.75] },
+      { "name": "2K 16:9 S16", "px": [2048, 1152], "mm": [12.44, 7.00] }
+    ]},
+    { "brand": "ARRI", "model": "Alexa Mini", "pitch": 8.25, "modes": [
+      { "name": "Open Gate 3.4K", "px": [3424, 2202], "mm": [28.25, 18.17] },
+      { "name": "4:3 2.8K", "px": [2880, 2160], "mm": [23.76, 17.82] },
+      { "name": "16:9 2.8K", "px": [2880, 1620], "mm": [23.76, 13.37] },
+      { "name": "16:9 3.2K ProRes", "px": [3200, 1800], "mm": [26.40, 14.85] },
+      { "name": "16:9 4K UHD ProRes", "px": [3840, 2160], "mm": [26.40, 14.85] },
+      { "name": "16:9 HD ProRes", "px": [1920, 1080], "mm": [23.76, 13.37] },
+      { "name": "6:5 2.8K Ana (ProRes 2.39 2K)", "px": [2560, 2145], "mm": [21.12, 17.70], "approx": true },
+      { "name": "16:9 S16 HD", "px": [1920, 1080], "mm": [13.20, 7.43] }
+    ]},
+    { "brand": "ARRI", "model": "Alexa Mini LF", "pitch": 8.25, "modes": [
+      { "name": "LF Open Gate 4.5K", "px": [4448, 3096], "mm": [36.70, 25.54] },
+      { "name": "LF 16:9 UHD", "px": [3840, 2160], "mm": [31.68, 17.82] },
+      { "name": "LF 2.39:1 4.5K", "px": [4448, 1856], "mm": [36.70, 15.31] },
+      { "name": "LF 16:9 HD", "px": [1920, 1080], "mm": [31.68, 17.82] },
+      { "name": "S35 16:9 2.8K", "px": [2880, 1620], "mm": [23.76, 13.37] },
+      { "name": "S35 3.4K Open Gate", "px": [3424, 2202], "mm": [28.25, 18.17], "approx": true }
+    ]},
+    { "brand": "ARRI", "model": "Alexa 265", "pitch": 8.25, "modes": [
+      { "name": "6.5K Open Gate", "px": [6560, 3100], "mm": [54.12, 25.58] },
+      { "name": "LF Open Gate 4.5K", "px": [4448, 3096], "mm": [36.70, 25.54], "approx": true }
+    ]},
+    { "brand": "RED", "model": "V-Raptor 8K VV", "modes": [
+      { "name": "8K 17:9", "px": [8192, 4320], "mm": [40.96, 21.60] },
+      { "name": "8K 2.4:1", "px": [8192, 3456], "mm": [40.96, 17.28] },
+      { "name": "8K 16:9", "px": [7680, 4320], "mm": [38.40, 21.60] },
+      { "name": "7K 17:9", "px": [7168, 3780], "mm": [35.84, 18.90] },
+      { "name": "6K 17:9 (S35)", "px": [6144, 3240], "mm": [30.72, 16.20] },
+      { "name": "5K 17:9", "px": [5120, 2700], "mm": [25.60, 13.50] },
+      { "name": "4K 17:9", "px": [4096, 2160], "mm": [20.48, 10.80] }
+    ]},
+    { "brand": "RED", "model": "Komodo 6K", "modes": [
+      { "name": "6K 17:9", "px": [6144, 3240], "mm": [27.03, 14.26] },
+      { "name": "6K 16:9", "px": [5760, 3240], "mm": [25.34, 14.26] },
+      { "name": "6K 2.4:1", "px": [6144, 2592], "mm": [27.03, 11.40] },
+      { "name": "5K 17:9", "px": [5120, 2700], "mm": [22.53, 11.88] },
+      { "name": "4K 17:9", "px": [4096, 2160], "mm": [18.02, 9.50] }
+    ]},
+    { "brand": "RED", "model": "Komodo-X", "modes": [
+      { "name": "6K 17:9", "px": [6144, 3240], "mm": [27.03, 14.26] },
+      { "name": "6K 16:9", "px": [5760, 3240], "mm": [25.34, 14.26] },
+      { "name": "6K 2.4:1", "px": [6144, 2592], "mm": [27.03, 11.40] },
+      { "name": "4K 17:9", "px": [4096, 2160], "mm": [18.02, 9.50] }
+    ]},
+    { "brand": "Sony", "model": "Venice 6K", "modes": [
+      { "name": "6K 3:2", "px": [6048, 4032], "mm": [35.90, 24.00] },
+      { "name": "6K 1.85:1", "px": [6054, 3272], "mm": [36.00, 19.40] },
+      { "name": "6K 17:9", "px": [6054, 3192], "mm": [36.00, 19.00] },
+      { "name": "6K 2.39:1", "px": [6048, 2534], "mm": [35.90, 15.00] },
+      { "name": "5.7K 16:9", "px": [5674, 3192], "mm": [33.70, 19.00] },
+      { "name": "4K 6:5", "px": [4096, 3432], "mm": [24.30, 20.40] },
+      { "name": "4K 4:3", "px": [4096, 3024], "mm": [24.30, 18.00] },
+      { "name": "4K 17:9", "px": [4096, 2160], "mm": [24.30, 12.80] },
+      { "name": "3.8K 16:9", "px": [3840, 2160], "mm": [22.80, 12.80] }
+    ]},
+    { "brand": "Sony", "model": "Venice 2 8K", "modes": [
+      { "name": "8.6K 3:2", "px": [8640, 5760], "mm": [36.20, 24.10] },
+      { "name": "8.6K 17:9", "px": [8640, 4556], "mm": [36.20, 19.10] },
+      { "name": "8.2K 17:9", "px": [8192, 4320], "mm": [34.30, 18.10] },
+      { "name": "8.2K 2.39:1", "px": [8192, 3432], "mm": [34.30, 14.40] },
+      { "name": "7.6K 16:9", "px": [7680, 4320], "mm": [32.10, 18.10] },
+      { "name": "5.8K 6:5", "px": [5792, 4854], "mm": [24.30, 20.30] },
+      { "name": "5.8K 4:3", "px": [5792, 4276], "mm": [24.30, 17.90] },
+      { "name": "5.8K 17:9", "px": [5792, 3056], "mm": [24.30, 12.80] },
+      { "name": "5.4K 16:9", "px": [5434, 3056], "mm": [22.80, 12.80] }
+    ]},
+    { "brand": "Sony", "model": "Burano", "modes": [
+      { "name": "8.6K 17:9", "px": [8632, 4552], "mm": [35.90, 18.90], "approx": true },
+      { "name": "8.6K 16:9", "px": [8100, 4552], "mm": [33.70, 18.90], "approx": true },
+      { "name": "6K 17:9 (S35)", "px": [6052, 3192], "mm": [25.20, 13.30], "approx": true },
+      { "name": "UHD (FF)", "px": [3840, 2160], "mm": [35.90, 20.20], "approx": true }
+    ]},
+    { "brand": "Sony", "model": "FX9", "modes": [
+      { "name": "UHD FF 6K", "px": [3840, 2160], "mm": [35.70, 20.08], "approx": true },
+      { "name": "DCI 4K FF", "px": [4096, 2160], "mm": [35.70, 18.80], "approx": true },
+      { "name": "UHD S35 5K", "px": [3840, 2160], "mm": [25.10, 14.12], "approx": true }
+    ]},
+    { "brand": "Sony", "model": "FX6", "modes": [
+      { "name": "UHD FF", "px": [3840, 2160], "mm": [35.60, 20.03], "approx": true },
+      { "name": "DCI 4K FF", "px": [4096, 2160], "mm": [35.60, 18.77], "approx": true }
+    ]},
+    { "brand": "Sony", "model": "FX5", "modes": [
+      { "name": "UHD FF (à vérifier)", "px": [3840, 2160], "mm": [35.60, 20.03], "approx": true }
+    ]},
+    { "brand": "Sony", "model": "FX3", "modes": [
+      { "name": "UHD FF", "px": [3840, 2160], "mm": [35.60, 20.03], "approx": true },
+      { "name": "RAW out 4.2K 16:9", "px": [4264, 2408], "mm": [35.60, 20.10], "approx": true }
+    ]},
+    { "brand": "Sony", "model": "FX30", "modes": [
+      { "name": "UHD APS-C (6K oversampled)", "px": [3840, 2160], "mm": [23.50, 13.22], "approx": true }
+    ]},
+    { "brand": "Sony", "model": "FX2", "modes": [
+      { "name": "UHD FF", "px": [3840, 2160], "mm": [35.90, 20.19], "approx": true }
+    ]},
+    { "brand": "Phantom", "model": "Flex 4K", "modes": [
+      { "name": "4K 16:9 full sensor", "px": [4096, 2304], "mm": [27.65, 15.55] },
+      { "name": "4K 17:9", "px": [4096, 2160], "mm": [27.65, 14.58] },
+      { "name": "UHD", "px": [3840, 2160], "mm": [25.92, 14.58] },
+      { "name": "2K 16:9", "px": [2048, 1152], "mm": [13.82, 7.78], "approx": true }
+    ]},
+    { "brand": "GoPro", "model": "HERO13 Black", "modes": [
+      { "name": "5.3K 8:7", "px": [5312, 4648], "mm": [6.40, 5.60], "approx": true },
+      { "name": "5.3K 16:9", "px": [5312, 2988], "mm": [6.40, 3.60], "approx": true },
+      { "name": "4K 16:9", "px": [3840, 2160], "mm": [6.40, 3.60], "approx": true }
+    ]},
+    { "brand": "DJI", "model": "Mavic Pro", "modes": [
+      { "name": "C4K 17:9", "px": [4096, 2160], "mm": [6.17, 3.25], "approx": true },
+      { "name": "UHD 16:9", "px": [3840, 2160], "mm": [6.17, 3.47], "approx": true }
+    ]},
+    { "brand": "DJI", "model": "Mavic 3 Pro (Hasselblad)", "modes": [
+      { "name": "5.1K 16:9", "px": [5120, 2700], "mm": [17.30, 9.12], "approx": true },
+      { "name": "C4K 17:9", "px": [4096, 2160], "mm": [17.30, 9.12], "approx": true },
+      { "name": "UHD 16:9", "px": [3840, 2160], "mm": [17.30, 9.73], "approx": true }
+    ]},
+    { "brand": "DJI", "model": "Inspire 3 Zenmuse X9-8K Air", "modes": [
+      { "name": "FF 8.1K 17:9 (CinemaDNG / ProRes RAW / ProRes 422HQ)", "px": [8192, 4320], "mm": [36, 19] },
+      { "name": "FF 8K 16:9 (CinemaDNG / ProRes RAW / ProRes 422HQ)", "px": [7680, 4320], "mm": [33.8, 19] },
+      { "name": "FF 8K 2.39:1 (ProRes RAW)", "px": [8192, 3424], "mm": [36, 15.06] },
+      { "name": "FF 4.1K 17:9 (CinemaDNG / ProRes RAW / ProRes 422HQ / H.264)", "px": [4096, 2160], "mm": [36, 19] },
+      { "name": "FF 4K 16:9 (CinemaDNG / ProRes RAW / ProRes 422HQ / H.264)", "px": [3840, 2160], "mm": [33.8, 19] },
+      { "name": "S35 5.5K 17:9 (CinemaDNG / ProRes RAW)", "px": [5568, 2952], "mm": [24.5, 12.98] },
+      { "name": "S35 5.2K 16:9 (CinemaDNG / ProRes RAW)", "px": [5248, 2952], "mm": [23.1, 12.98] },
+      { "name": "S35 4.1K 17:9 (ProRes 422HQ / H.264)", "px": [4096, 2160], "mm": [24.5, 12.98] },
+      { "name": "S35 4K 16:9 (ProRes 422HQ / H.264)", "px": [3840, 2160], "mm": [23.1, 12.98] }
+    ]},
+    { "brand": "DJI", "model": "Zenmuse X7", "modes": [
+      { "name": "6K CinemaDNG 16:9", "px": [6016, 3200], "mm": [23.50, 12.50], "approx": true },
+      { "name": "C4K 17:9", "px": [4096, 2160], "mm": [23.50, 12.39], "approx": true },
+      { "name": "UHD 16:9", "px": [3840, 2160], "mm": [23.50, 13.22], "approx": true }
+    ]},
+    { "brand": "Apple", "model": "iPhone 16 Pro", "modes": [
+      { "name": "4K 16:9 (main)", "px": [3840, 2160], "mm": [9.80, 5.51], "approx": true }
+    ]},
+    { "brand": "Apple", "model": "iPhone 17 Pro", "modes": [
+      { "name": "4K 16:9 (main)", "px": [3840, 2160], "mm": [9.80, 5.51], "approx": true },
+      { "name": "4K 17:9 Open Gate ProRes RAW", "px": [4224, 3168], "mm": [9.80, 7.35], "approx": true }
+    ]},
+    { "brand": "Apple", "model": "iPhone 18 Pro Max", "modes": [
+      { "name": "4K 16:9 (main, à vérifier)", "px": [3840, 2160], "mm": [9.80, 5.51], "approx": true }
+    ]}
+  ]
+}
